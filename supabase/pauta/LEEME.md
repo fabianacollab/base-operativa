@@ -1,0 +1,37 @@
+# Pauta · cómo conectar Meta Ads (instrucciones para Fabi)
+
+Esto suma al proyecto de Supabase de Base lo necesario para que la pestaña **Pauta** muestre los números reales de Meta. No cambia nada de lo que ya existe (docs, members, files). Lleva unos 15 minutos.
+
+Antes de empezar, Angie tiene que tener la **clave de Meta** (token de un "usuario del sistema" con permiso `ads_read`, de la app de Meta de Collab).
+
+## 1. Crear las tablas (2 min)
+1. Supabase → **SQL Editor** → **New query**.
+2. Pegar todo el archivo `01_tablas.sql` y tocar **Run**.
+
+Crea `pauta_cuentas`, `pauta_metricas` y `pauta_ventas`. Solo las ven Dirección y el rol Pauta.
+
+## 2. Crear el robot (5 min)
+1. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Nombre: `pauta-sync` (exactamente así).
+3. Borrar el ejemplo y pegar todo `supabase/functions/pauta-sync/index.ts`. **Deploy**.
+4. En la configuración de la función, **apagar "Verify JWT"**. La función revisa sola quién la llama: el programador con su clave, o alguien de Dirección/Pauta logueado en Base.
+
+## 3. Cargar los secretos (2 min)
+Supabase → **Edge Functions** → **Secrets** → agregar:
+
+| Nombre | Valor |
+|---|---|
+| `META_TOKEN` | la clave de Meta que pasa Angie |
+| `PAUTA_CRON_KEY` | una clave larga inventada (por ejemplo 40 letras y números al azar) |
+
+## 4. Programarlo cada hora (3 min)
+1. Supabase → **Database** → **Extensions**: activar `pg_cron` y `pg_net`.
+2. Abrir `02_programar.sql`, reemplazar `PEGAR_CLAVE_ROBOT` por la misma `PAUTA_CRON_KEY` y correrlo en el SQL Editor.
+
+## 5. Probar
+En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
+
+## Seguridad
+- La clave de Meta vive solo en los secretos de Supabase: nunca llega a la página.
+- El robot solo **lee** de Meta (no crea ni cambia anuncios).
+- Para desconectar todo: borrar el secreto `META_TOKEN` o correr `select cron.unschedule('pauta-sync');`.
