@@ -4,7 +4,7 @@
 // Secretos que hay que cargar en Supabase > Edge Functions > Secrets:
 //   META_TOKEN      clave del "usuario del sistema" de Meta con permiso ads_read
 //   PAUTA_CRON_KEY  una clave larga inventada, la misma que va en 02_programar.sql
-// SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya los pone Supabase solo.
+// SUPABASE_URL y la clave de servidor (SUPABASE_SECRET_KEYS o SUPABASE_SERVICE_ROLE_KEY) ya los pone Supabase solo.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -56,7 +56,11 @@ Deno.serve(async (req) => {
     new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
   const url = Deno.env.get("SUPABASE_URL")!;
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Clave de servidor: la nueva (SUPABASE_SECRET_KEYS) o, si no está, la antigua (service_role).
+  let clave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  try { const ks = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); clave = ks.default || Object.values(ks)[0] as string || clave; } catch { /* usa la antigua */ }
+  if (!clave) return json({ error: "Supabase no entregó la clave de servidor" }, 500);
+  const admin = createClient(url, clave);
   const token = Deno.env.get("META_TOKEN");
   if (!token) return json({ error: "Falta cargar el secreto META_TOKEN" }, 500);
 
