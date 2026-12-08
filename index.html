@@ -440,6 +440,29 @@ textarea.in{resize:vertical;line-height:1.5}
 .acc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--sunk)}
 .acc .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .imp{padding:16px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px}
+/* ===== Pauta (módulo nuevo) ===== */
+.pz-demo{display:flex;gap:10px;align-items:flex-start;background:var(--info-soft);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;font-size:13px;margin-bottom:16px}
+.pz-demo b{color:var(--info)}
+.pz-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pz-kpis .kpi{cursor:default}
+.pz-kpis .kpi .n{font-size:24px;white-space:nowrap}
+.pz-kpis .kpi .d{font-size:12px;color:var(--muted)}
+.pz-kpis .kpi .d.ok{color:var(--ok)} .pz-kpis .kpi .d.bad{color:var(--bad)}
+.pz-bar{height:6px;background:var(--sunk);border-radius:99px;margin-top:4px;min-width:90px}
+.pz-bar i{display:block;height:6px;border-radius:99px;background:var(--ok)}
+.pz-bar i.warn{background:var(--warn)}
+.pz-s{font-size:12px} .pz-s.ok{color:var(--ok)} .pz-s.warn{color:var(--warn)} .pz-s.bad{color:var(--bad)} .pz-s.info{color:var(--info)}
+.pz-h{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-family:var(--f-mono);font-weight:600;font-size:12px}
+.pz-h.ok{background:var(--ok-soft);color:var(--ok)} .pz-h.warn{background:var(--warn-soft);color:var(--warn)} .pz-h.bad{background:var(--bad-soft);color:var(--bad)}
+.pz-al{padding:10px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.pz-al .t{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13.5px}
+.pz-al .t span{font-size:12px;white-space:nowrap}
+.pz-al .m{font-size:12.5px;color:var(--muted)}
+.pz-sec{margin-bottom:16px}
+.pz-sec .tbl table{min-width:1000px}
+.pz-camp .tbl table{min-width:640px}
+@media (max-width:1100px){.pz-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.pz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -707,6 +730,7 @@ window.claude={
 'use strict';
 /* ---------- icons ---------- */
 const I={
+ ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
  meet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="10" rx="1.5"/></svg>',
@@ -737,7 +761,7 @@ const fmonth=p=>{const [y,m]=p.split('-').map(Number);return MESL[m-1]+' '+y};
 const shiftM=(p,n)=>{const [y,m]=p.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const VIEWS=[['mis','Mis tareas','me'],['inicio','Inicio','home'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+const VIEWS=[['mis','Mis tareas','me'],['inicio','Inicio','home'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,
@@ -1239,12 +1263,12 @@ const ROLL=Object.fromEntries(ROLES);
 const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejecutiva',andrea:'diseno',mario:'diseno',celeste:'content',azul:'content',audiovisual:'audiovisual',gus:'audiovisual',nadia:'pauta'};
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
-  direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','admin','clientes','equipo'],
+  direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','admin','clientes','equipo'],
   ejecutiva:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','clientes','equipo'],
   diseno:['mis','tareas','reuniones','clientes'],
   content:['mis','tareas','reuniones','audiovisual','clientes'],
   audiovisual:['mis','audiovisual','tareas','clientes'],
-  pauta:['mis','tareas','reuniones','influencers','clientes']};
+  pauta:['mis','pauta','tareas','reuniones','influencers','clientes']};
 const me=()=>S.viewAs?byId(S.team,S.viewAs)||null:myTeam();
 function curRole(){if(!S.viewAs&&(S.realOwner||S.realAdm))return 'direccion';const p=me();return p?rolOf(p):'diseno'}
 function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>v!=='admin'||S.isOwner)}
@@ -1419,7 +1443,7 @@ function render(){
   const m=document.getElementById('main');
   const banner=S.status==='offline'?`<div class="banner">No se pudo conectar con la base. Revisá internet y recargá la página.</div>`:(S.canWrite===false?`<div class="banner">Estás viendo la base en modo lectura. Pedile a Fabi acceso de edición para cargar cambios.</div>`:'');
   if(S.status==='live'&&S.loaded.team){const al=allowedViews();if(!al.includes(S.view))S.view=al[0]}
-  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,admin:vAdmin,clientes:vClientes,equipo:vEquipo}[S.view])();
+  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,admin:vAdmin,clientes:vClientes,equipo:vEquipo}[S.view])();
   renderDrawer();
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName!=='SELECT')el.value=keep.v;el.focus();try{if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}el.scrollTop=keep.st}}
 }
@@ -1987,6 +2011,99 @@ function vAdmin(){
   ${body}`;
 }
 
+/* ===== Pauta (módulo nuevo) =====
+   Por ahora muestra DATOS DE EJEMPLO (clientes ficticios). No lee ni escribe nada en la base.
+   Más adelante, una función en Supabase traerá los números de Meta Ads (API oficial) y
+   reemplazará PZ_DEMO por los datos reales de cada cliente. Los cálculos de abajo
+   (pronóstico de cierre, ritmo de gasto, salud y alertas) ya son los definitivos. */
+const PZ_DEMO={
+  clients:[
+    // sales/revenue = ventas reales esperadas en el mes completo (las carga el cliente)
+    // perf = qué tan bien rinde respecto a lo esperado a esta altura del mes; pace = qué tan rápido gasta
+    {name:'Café Aurora',goal:'mensajes de WhatsApp',target:500,perf:1.11,budget:1500,pace:1.02,sales:96,revenue:3700,ficha:90},
+    {name:'Inmobiliaria Río',goal:'leads calificados',target:150,perf:.86,budget:3000,pace:1.09,sales:4,revenue:11200,ficha:60},
+    {name:'Clínica Norte',goal:'turnos agendados',target:80,perf:.97,budget:1400,pace:1.08,sales:41,revenue:4100,ficha:40},
+    {name:'Moda Lúa',goal:'ventas online',target:220,perf:1.05,budget:1600,pace:1.26,sales:73,revenue:6230,ficha:85},
+    {name:'Ferretería Central',goal:'llamadas',target:150,perf:1.2,budget:1300,pace:.68,sales:0,revenue:0,ficha:20}
+  ],
+  camps:[
+    {name:'Desayunos · mensajes',client:'Café Aurora',spend:410,ctr:3.1,freq:2.1,cpa:2.1,read:['Escalar','ok']},
+    {name:'Colección verano · ventas',client:'Moda Lúa',spend:380,ctr:1.9,freq:1.8,cpa:15.2,read:['Escalar','ok']},
+    {name:'Turnos · dermatología',client:'Clínica Norte',spend:340,ctr:2.2,freq:2.6,cpa:22.6,read:['Revisar','warn']},
+    {name:'Proyecto Luque · leads',client:'Inmobiliaria Río',spend:720,ctr:.9,freq:3.8,cpa:31,read:['Cambiar público','bad']},
+    {name:'Video promo',client:'Café Aurora',spend:160,ctr:1.2,freq:4.2,cpa:4.4,read:['Renovar creativo','bad']}
+  ]
+};
+const usd=(n,d=0)=>'US$ '+(Number(n)||0).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pzNum=(n,d=0)=>(Number(n)||0).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
+function pzMonth(){const d=new Date();const days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return {day:d.getDate(),days,frac:d.getDate()/days}}
+// Cálculo central: sirve igual con datos de ejemplo o reales (done = logrado, spent = gastado).
+function pzCalc(c,m){
+  const done=c.done!=null?c.done:Math.round(c.target*m.frac*c.perf);
+  const spent=c.spent!=null?c.spent:Math.round(c.budget*m.frac*c.pace);
+  const forecast=Math.round(done/m.frac);
+  const fc=forecast>=c.target?['ok','Supera la meta']:forecast>=c.target*.95?['warn',`Justo, faltan ${c.target-forecast}`]:['bad',`No llega: faltan ${c.target-forecast}`];
+  const ratio=spent/(c.budget*m.frac);
+  const runOut=ratio>1.15?Math.min(m.days,Math.floor(c.budget/(spent/m.day))):null;
+  const pace=ratio>1.15?['bad',`Rápido: se agota el día ${runOut}`]:ratio>1.05?['warn','Algo rápido']:ratio<.85?['info',`Lento: sobrarían ${usd(c.budget-spent/m.frac)}`]:['ok','En línea'];
+  const sales=c.salesDone!=null?c.salesDone:Math.round(c.sales*m.frac*c.perf),revenue=c.revenueDone!=null?c.revenueDone:Math.round(c.revenue*m.frac*c.perf);
+  const roas=spent?revenue/spent:0;
+  let health=100;
+  if(fc[0]==='bad')health-=35;else if(fc[0]==='warn')health-=15;
+  if(pace[0]==='bad')health-=20;else if(pace[0]==='warn')health-=8;else if(pace[0]==='info')health-=5;
+  if(!sales)health-=6;if(c.ficha<50)health-=8;
+  return {...c,sales,revenue,done,spent,forecast,fc,pace,ratio,roas,health:Math.max(0,health),cps:sales?spent/sales:null,cpr:done?spent/done:null};
+}
+function pzAlerts(rows,m){
+  const a=[];
+  rows.forEach(r=>{
+    if(r.fc[0]==='bad')a.push(['bad','Urgente',`No llega a la meta: cierre estimado ${pzNum(r.forecast)} de ${pzNum(r.target)} ${r.goal}`,r.name,'Pronóstico de cierre de mes']);
+    if(r.pace[0]==='bad')a.push(['bad','Urgente',r.pace[1].replace('Rápido: se agota','El presupuesto se agota'),r.name,'Ritmo de gasto']);
+    if(r.pace[0]==='info')a.push(['warn','Revisar',r.pace[1].replace('Lento: s','S')+' a fin de mes',r.name,'Ritmo de gasto']);
+    if(!r.sales)a.push(['warn','Revisar','Faltan las ventas reales del mes',r.name,'Pedirle al cliente cuántas ventas cerró']);
+  });
+  PZ_DEMO.camps.filter(c=>c.freq>=4).forEach(c=>a.push(['warn','Revisar',`Creativo con fatiga (frecuencia ${pzNum(c.freq,1)})`,c.client,c.name]));
+  return a.sort((x,y)=>(x[0]==='bad'?0:1)-(y[0]==='bad'?0:1));
+}
+function vPauta(){
+  const m=pzMonth();
+  const rows=PZ_DEMO.clients.map(c=>pzCalc(c,m)).sort((a,b)=>a.health-b.health);
+  const spent=rows.reduce((s,r)=>s+r.spent,0),budget=rows.reduce((s,r)=>s+r.budget,0),rev=rows.reduce((s,r)=>s+r.revenue,0),res=rows.reduce((s,r)=>s+r.done,0);
+  const al=pzAlerts(rows,m);const urg=al.filter(x=>x[0]==='bad').length;
+  const kpi=(n,t,d,cls)=>`<div class="panel kpi"><span class="t">${t}</span><span class="n">${n}</span><span class="d ${cls||''}">${d}</span></div>`;
+  const hc=h=>h>=75?'ok':h>=55?'warn':'bad';
+  return `<div class="head"><div class="grow"><h1>Pauta</h1><p>Inversión, resultados y alertas de los clientes con pauta en Meta. Día ${m.day} de ${m.days}: el ritmo ideal de gasto hoy es ${Math.round(m.frac*100)}% del presupuesto.</p></div></div>
+  <div class="pz-demo" role="note"><b>Datos de ejemplo.</b><span>Los clientes y números de esta pantalla son ficticios. Cuando conectemos Meta, acá aparecen los clientes reales y se actualiza solo.</span></div>
+  <div class="kpis pz-kpis">
+    ${kpi(usd(spent),'Inversión del mes',`${Math.round(spent/budget*100)}% de lo contratado`)}
+    ${kpi(usd(rev),'Ventas reales','cargadas por los clientes')}
+    ${kpi(pzNum(rev/spent,1),'Retorno (ROAS)','por cada US$ 1 invertido','ok')}
+    ${kpi(pzNum(res),'Resultados','mensajes, leads, turnos…')}
+    ${kpi(usd(spent/res,2),'Costo por resultado','promedio de todos')}
+    ${kpi(al.length,'Alertas abiertas',`${urg} urgentes`,urg?'bad':'')}
+  </div>
+  <section class="panel pz-sec" aria-labelledby="pz-t1"><div class="ph"><h3 id="pz-t1" class="sec-h">Clientes: meta, cierre estimado y salud</h3><span class="hint">Los que necesitan atención, arriba</span></div>
+  <div class="tbl"><table><thead><tr><th>Cliente</th><th>Meta del mes</th><th>Avance</th><th>Cierre estimado</th><th>Ritmo de gasto</th><th>Ventas reales</th><th class="n">Retorno</th><th class="n">Ficha IA</th><th class="n">Salud</th></tr></thead><tbody>
+  ${rows.map(r=>{const p=Math.min(100,Math.round(r.done/r.target*100));return `<tr><td class="cn">${esc(r.name)}<div class="hint">Meta Ads</div></td>
+    <td>${pzNum(r.target)} ${esc(r.goal)}</td>
+    <td><span class="hint">${pzNum(r.done)} / ${pzNum(r.target)}</span><div class="pz-bar"><i class="${p>=Math.round(m.frac*100)?'':'warn'}" style="width:${p}%"></i></div></td>
+    <td><b>${pzNum(r.forecast)}</b><div class="pz-s ${r.fc[0]}">${r.fc[1]}</div></td>
+    <td>${usd(r.spent)} · ${Math.round(r.spent/r.budget*100)}%<div class="pz-s ${r.pace[0]}">${r.pace[1]}</div></td>
+    <td>${r.sales?`${pzNum(r.sales)} ${r.sales===1?'venta':'ventas'}<div class="hint">${usd(r.cps,2)} por venta</div>`:`<span class="pz-s warn">Sin cargar</span><div class="hint">Pedir ventas al cliente</div>`}</td>
+    <td class="n">${r.revenue?pzNum(r.roas,1):'—'}</td>
+    <td class="n"><span class="pz-s ${r.ficha>=80?'ok':r.ficha>=50?'warn':'bad'}">${r.ficha}%</span></td>
+    <td class="n"><span class="pz-h ${hc(r.health)}">${r.health}</span></td></tr>`}).join('')}
+  </tbody></table></div></section>
+  <div class="grid2">
+    <section class="panel pz-camp" aria-labelledby="pz-t2"><div class="ph"><h3 id="pz-t2" class="sec-h">Campañas: mejores y peores de la semana</h3></div>
+    <div class="tbl"><table><thead><tr><th>Campaña</th><th class="n">Gasto</th><th class="n">CTR</th><th class="n">Frecuencia</th><th class="n">Costo por resultado</th><th>Lectura</th></tr></thead><tbody>
+    ${PZ_DEMO.camps.map(c=>`<tr><td class="cn">${esc(c.name)}<div class="hint">${esc(c.client)}</div></td><td class="n">${usd(c.spend)}</td><td class="n">${pzNum(c.ctr,1)}%</td><td class="n">${pzNum(c.freq,1)}</td><td class="n">${usd(c.cpa,2)}</td><td><span class="pz-s ${c.read[1]}"><b>${c.read[0]}</b></span></td></tr>`).join('')}
+    </tbody></table></div></section>
+    <section class="panel" aria-labelledby="pz-t3"><div class="ph"><h3 id="pz-t3" class="sec-h">Alertas</h3><span class="hint">${al.length} abiertas</span></div>
+    ${al.map(a=>`<div class="pz-al"><div class="t">${esc(a[2])}<span class="pz-s ${a[0]}">${a[1]}</span></div><div class="m">${esc(a[3])} · ${esc(a[4])}</div></div>`).join('')||'<div class="empty">Sin alertas</div>'}
+    </section>
+  </div>`;
+}
 /* ----- Clientes ----- */
 function vClientes(){
   const t=TODAY();
