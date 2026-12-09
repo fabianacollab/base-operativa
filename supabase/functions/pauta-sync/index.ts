@@ -61,7 +61,12 @@ Deno.serve(async (req) => {
   try { const ks = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); clave = ks.default || Object.values(ks)[0] as string || clave; } catch { /* usa la antigua */ }
   if (!clave) return json({ error: "Supabase no entregó la clave de servidor" }, 500);
   const admin = createClient(url, clave);
-  const token = Deno.env.get("META_TOKEN");
+  // Limpia lo que se suele colar al copiar la clave: espacios, saltos de línea, comillas, "Bearer " o "access_token=".
+  const token = (Deno.env.get("META_TOKEN") || "")
+    .replace(/["'`]/g, "")
+    .trim()
+    .replace(/^(bearer\s+|access_token=)/i, "")
+    .replace(/\s/g, "");
   if (!token) return json({ error: "Falta cargar el secreto META_TOKEN" }, 500);
 
   // Quién llama: el programador (con la clave del robot) o alguien de Dirección/Pauta desde Base.
