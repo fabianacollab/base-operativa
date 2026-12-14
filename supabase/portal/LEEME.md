@@ -39,3 +39,12 @@ Supabase → **Edge Functions** → `pauta-sync` → **Code**: reemplazar todo p
 - Cada cliente recibe solo los números de su propio cliente. "Pausar" o "Nueva contraseña" cierra al instante las sesiones abiertas.
 - Tras 5 contraseñas mal puestas, ese acceso se bloquea 15 minutos.
 - Para apagar todo el portal: borrar la función `portal` en Supabase.
+
+## 6. Ventas que carga el cliente y reportes
+
+1. En Supabase > SQL Editor, corré `supabase/portal/05_ventas_cliente.sql` (crea la tabla `portal_ventas`).
+2. Volvé a subir la función `portal` (misma forma que antes, con Verify JWT apagado).
+
+Con eso el cliente ve el botón **Cargar ventas** en su portal: elige el día, cuántas ventas cerró y cuánto vendió. El portal le muestra el costo real por venta y el retorno. Si carga el mismo día dos veces, se reemplaza.
+
+La sección **Tus reportes** (resumen semanal de Collab IA y PDF mensual) aparece sola cuando el módulo Pauta crea la tabla `pauta_reportes` y el depósito privado `reportes`. Hasta entonces no se muestra.
