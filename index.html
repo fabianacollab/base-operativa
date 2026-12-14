@@ -731,9 +731,12 @@ window.BO={
       let met=x[1].data||[],sinRango=false;
       if(x[1].error){if(r.periodo)throw err(x[1].error);sinRango=true;met=[]}
       if(!r.periodo){// suma por campaña -> agrega la fila total de cada cuenta
-        const tot={};met=met.map(c=>Object.assign({},c,{nivel:'campana',frecuencia:null}));
+        const tot={};met=met.map(c=>Object.assign({},c,{nivel:'campana',frecuencia:null,ctr:+c.impresiones?c.clics/c.impresiones*100:null}));
         met.forEach(c=>{const t=tot[c.cuenta_id]||(tot[c.cuenta_id]={cuenta_id:c.cuenta_id,nivel:'cuenta',gasto:0,impresiones:0,clics:0,resultados:0});['gasto','impresiones','clics','resultados'].forEach(k=>t[k]+=+c[k]||0)});
         met=met.concat(Object.values(tot));
+        // Alcance, frecuencia y CTR exactos de Meta para este período (consulta en vivo; si falla, quedan los calculados)
+        try{const {data}=await sb.functions.invoke('pauta-sync',{body:{rango:{desde:r.desde,hasta:r.hasta}}});
+          (data&&data.filas||[]).forEach(f=>{const m0=met.find(x=>x.cuenta_id===f.cuenta_id&&x.nivel===f.nivel&&(f.nivel==='cuenta'||x.item_id===f.item_id));if(m0&&!f.error){if(f.frecuencia!=null)m0.frecuencia=f.frecuencia;if(f.alcance!=null)m0.alcance=f.alcance;if(f.ctr!=null)m0.ctr=f.ctr}})}catch(e){}
       }
       return {cuentas:x[0].data||[],met,ventas:x[2].data||[],ads:x[3].error?[]:(x[3].data||[]),sinRango};
     },

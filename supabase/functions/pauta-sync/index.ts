@@ -226,6 +226,35 @@ Deno.serve(async (req) => {
   const inicioMes = (atras: number) => ymd(new Date(Date.UTC(py.getUTCFullYear(), py.getUTCMonth() - atras, 1)));
   const informe: Fila[] = [];
 
+  // Consulta en vivo (no guarda nada): alcance, frecuencia y CTR exactos de Meta para un período cualquiera.
+  // Alcance y frecuencia no se pueden sumar día por día, por eso Base los pide así para "7 días", "trimestre", etc.
+  let body: Fila = {};
+  try { body = await req.json(); } catch { /* sin cuerpo */ }
+  const rg = body.rango as { desde?: string; hasta?: string } | undefined;
+  if (rg && /^\d{4}-\d{2}-\d{2}$/.test(rg.desde || "") && /^\d{4}-\d{2}-\d{2}$/.test(rg.hasta || "")) {
+    const desde = rg.desde! <= rg.hasta! ? rg.desde! : rg.hasta!, hasta = rg.desde! <= rg.hasta! ? rg.hasta! : rg.desde!;
+    const out: Fila[] = [];
+    await Promise.all((cuentas || []).map(async (c) => {
+      const act = String(c.cuenta_id).startsWith("act_") ? c.cuenta_id : `act_${c.cuenta_id}`;
+      try {
+        let tot: Fila[], camps: Fila[];
+        if (wkey) [tot, camps] = await Promise.all([windsor(wkey, act, [], desde, hasta), windsor(wkey, act, ["campaign_id"], desde, hasta)]);
+        else {
+          const q = { time_range: JSON.stringify({ since: desde, until: hasta }), fields: "impressions,clicks,ctr,frequency,reach,campaign_id", limit: "500" };
+          [tot, camps] = await Promise.all([graph(`${act}/insights`, { ...q, level: "account" }, token), graph(`${act}/insights`, { ...q, level: "campaign" }, token)]);
+        }
+        const f = (nivel: string, id: string, x: Fila) => ({
+          cuenta_id: c.cuenta_id, nivel, item_id: id,
+          alcance: x.reach != null ? Number(x.reach) : null, frecuencia: x.frequency != null ? Number(x.frequency) : null,
+          ctr: x.ctr != null ? Number(x.ctr) : null,
+        });
+        if (tot[0]) out.push(f("cuenta", act, tot[0]));
+        for (const k of camps) if (k.campaign_id) out.push(f("campana", String(k.campaign_id), k));
+      } catch (e) { out.push({ cuenta_id: c.cuenta_id, error: (e as Error).message.slice(0, 200) }); }
+    }));
+    return json({ rango: { desde, hasta }, filas: out });
+  }
+
   const lotes = async (tabla: string, filas: Fila[]) => {
     for (let i = 0; i < filas.length; i += 500) {
       let { error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500));
