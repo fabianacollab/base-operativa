@@ -1,6 +1,9 @@
 // Base · módulo Pauta · robot que trae los números de Meta Ads (API oficial, solo lectura).
 // Corre cada hora (ver supabase/pauta/02_programar.sql) o con el botón "Actualizar ahora" de Base.
 //
+// De dónde salen los datos:
+//   * Si existe el secreto WINDSOR_API_KEY, se leen por Windsor.ai (socio oficial de Meta; no hace falta app propia).
+//   * Si no, directo de la API de Meta con META_TOKEN.
 // Secretos que hay que cargar en Supabase > Edge Functions > Secrets:
 //   META_TOKEN      clave del "usuario del sistema" de Meta con permiso ads_read
 //   PAUTA_CRON_KEY  una clave larga inventada, la misma que va en 02_programar.sql
@@ -53,6 +56,35 @@ function explicar(e: { message?: string; code?: number; error_subcode?: number; 
   return `${m}${c ? ` (código ${c}${sc ? "/" + sc : ""})` : ""}`;
 }
 
+// ---------- Windsor.ai ----------
+// Devuelve filas con la misma forma que la API de Meta (spend, impressions, actions…) para no cambiar el resto.
+const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat()));
+const wField = (t: string) => "actions_" + t.replace(/\./g, "_");
+async function windsor(key: string, cuenta: string, dims: string[]): Promise<Fila[]> {
+  const fields = ["account_id", "account_currency", ...dims, "spend", "impressions", "clicks", "frequency", "reach", ...WINDSOR_ACC.map(wField)];
+  const q = new URLSearchParams({ api_key: key, date_preset: "this_monthT", fields: fields.join(","), select_accounts: cuenta.replace(/^act_/, "") });
+  const r = await fetch(`https://connectors.windsor.ai/facebook?${q}`);
+  const txt = await r.text();
+  let j: { data?: Fila[]; error?: unknown; message?: string } = {};
+  try { j = JSON.parse(txt); } catch { /* no es JSON */ }
+  if (!r.ok || !Array.isArray(j.data)) {
+    const m = String((j as Fila).error || j.message || txt || r.status).slice(0, 200);
+    if (r.status === 401 || r.status === 403 || /api.?key/i.test(m)) throw new Error("Windsor.ai rechazó la clave. Revisar WINDSOR_API_KEY en Supabase (Edge Functions > Secrets).");
+    throw new Error(`Windsor.ai: ${m}`);
+  }
+  return j.data.map((x) => {
+    const imp = Number(x.impressions) || 0, cl = Number(x.clicks) || 0;
+    return {
+      ...x,
+      currency: x.account_currency,
+      campaign_name: x.campaign,
+      date_start: x.date,
+      ctr: imp ? (cl / imp) * 100 : null,
+      actions: WINDSOR_ACC.filter((t) => Number(x[wField(t)]) > 0).map((t) => ({ action_type: t, value: String(x[wField(t)]) })),
+    };
+  });
+}
+
 async function graph(path: string, params: Record<string, string>, token: string): Promise<Fila[]> {
   const out: Fila[] = [];
   let url: string | null = `${GRAPH}/${path}?` + new URLSearchParams({ ...params, access_token: token });
@@ -93,7 +125,8 @@ Deno.serve(async (req) => {
     .trim()
     .replace(/^(bearer\s+|access_token=)/i, "")
     .replace(/\s/g, "");
-  if (!token) return json({ error: "Falta cargar el secreto META_TOKEN" }, 500);
+  const wkey = (Deno.env.get("WINDSOR_API_KEY") || "").replace(/["'`\s]/g, "");
+  if (!token && !wkey) return json({ error: "Falta cargar el secreto WINDSOR_API_KEY (o META_TOKEN)" }, 500);
 
   // Quién llama: el programador (con la clave del robot) o alguien de Dirección/Pauta desde Base.
   const cronKey = Deno.env.get("PAUTA_CRON_KEY");
@@ -116,15 +149,28 @@ Deno.serve(async (req) => {
     const act = String(c.cuenta_id).startsWith("act_") ? c.cuenta_id : `act_${c.cuenta_id}`;
     const tipos = c.accion ? [c.accion] : ACCIONES[c.objetivo] || ACCIONES.mensajes;
     try {
-      const info = (await graph(act, { fields: "currency" }, token))[0] as { currency?: string };
-      const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,reach,actions" };
-      const tot = (await graph(`${act}/insights`, { ...base, level: "account" }, token))[0] as Fila | undefined;
-      const per = typeof tot?.date_start === "string" ? tot.date_start.slice(0, 7) : periodo;
-      const camps = await graph(
-        `${act}/insights`,
-        { ...base, level: "campaign", fields: base.fields + ",campaign_id,campaign_name", limit: "200" },
-        token,
-      );
+      let info: { currency?: string } | undefined, tot: Fila | undefined, camps: Fila[], diasF: () => Promise<Fila[]>;
+      if (wkey) {
+        // Windsor.ai: totales del mes, por campaña y por día.
+        const t = await windsor(wkey, act, []);
+        if (!t.length && !(await windsor(wkey, act, ["account_name"])).length)
+          throw new Error("Windsor.ai no trae datos de esta cuenta este mes. Si tuvo gasto, revisar en Windsor.ai que la cuenta " + act.replace(/^act_/, "") + " esté conectada y tildada.");
+        tot = t[0];
+        info = { currency: tot?.currency as string | undefined };
+        camps = (await windsor(wkey, act, ["campaign_id", "campaign"])).filter((k) => k.campaign_id);
+        diasF = () => windsor(wkey, act, ["date"]);
+      } else {
+        info = (await graph(act, { fields: "currency" }, token))[0] as { currency?: string };
+        const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,reach,actions" };
+        tot = (await graph(`${act}/insights`, { ...base, level: "account" }, token))[0] as Fila | undefined;
+        camps = await graph(
+          `${act}/insights`,
+          { ...base, level: "campaign", fields: base.fields + ",campaign_id,campaign_name", limit: "200" },
+          token,
+        );
+        diasF = () => graph(`${act}/insights`, { date_preset: "this_month", level: "account", time_increment: "1", fields: "spend,impressions,clicks,actions", limit: "100" }, token);
+      }
+      const per = typeof tot?.date_start === "string" && !wkey ? tot.date_start.slice(0, 7) : periodo;
       const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined) => ({
         cuenta_id: c.cuenta_id, periodo: per, nivel, item_id: id, nombre,
         gasto: Number(x?.spend) || 0,
@@ -143,7 +189,7 @@ Deno.serve(async (req) => {
       if (e1) throw new Error(e1.message);
       // Números por día para el gráfico del portal de clientes (si la tabla existe).
       try {
-        const dias = await graph(`${act}/insights`, { date_preset: "this_month", level: "account", time_increment: "1", fields: "spend,impressions,clicks,actions", limit: "100" }, token);
+        const dias = (await diasF()).filter((d) => d.date_start);
         if (dias.length) await admin.from("pauta_diario").upsert(dias.map((d) => ({
           cuenta_id: c.cuenta_id, fecha: String(d.date_start),
           gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,

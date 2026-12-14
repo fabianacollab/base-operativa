@@ -38,3 +38,13 @@ En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar
 - La clave de Meta vive solo en los secretos de Supabase: nunca llega a la página.
 - El robot solo **lee** de Meta (no crea ni cambia anuncios).
 - Para desconectar todo: borrar el secreto `META_TOKEN` o correr `select cron.unschedule('pauta-sync');`.
+
+## Opción Windsor.ai (sin app propia de Meta)
+Si la app de Meta está trabada, el robot puede leer los mismos números por Windsor.ai, que es socio oficial de Meta.
+1. Crear la cuenta en windsor.ai y conectar **Facebook Ads** con el usuario de Facebook que ve las cuentas de los clientes. Tildar las cuentas publicitarias de los clientes.
+2. Copiar la **API key** de Windsor.ai.
+3. En Supabase > Edge Functions > Secrets, agregar `WINDSOR_API_KEY` con esa clave.
+4. Desplegar `pauta-sync` con el código de este repositorio.
+
+Mientras exista `WINDSOR_API_KEY`, el robot usa Windsor.ai. Para volver a la app propia, se borra ese secreto.
+Plan Basic de Windsor (aprox. US$ 19–23/mes): hasta 75 cuentas, datos que se renuevan una vez por día. Plan Standard: se renuevan cada hora.
