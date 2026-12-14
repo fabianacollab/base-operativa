@@ -472,7 +472,7 @@ textarea.in{resize:vertical;line-height:1.5}
 .pz-sec{margin-bottom:16px}
 .pz-sec .tbl table{min-width:1000px}
 .pz-camp .tbl table{min-width:640px}
-.pz-cfg .in{min-width:0;width:100%} .tbl table.pz-cfg{min-width:1120px} .pz-cfg select.in{min-width:118px} .pz-cfg #pz-new-cli{min-width:170px} .pz-cfg .pz-in{max-width:120px} .pz-cfg #pz-new-act{max-width:160px} .pz-cfg td{vertical-align:middle}
+.pz-cfg .in{min-width:0;width:100%} .tbl table.pz-cfg{min-width:1120px} .pz-cfg select.in{min-width:118px} .pz-cfg #pz-new-cli{min-width:170px} .pz-cfg .pz-in{max-width:120px} .pz-cfg #pz-new-act{max-width:160px} .pz-cfg td{vertical-align:middle} .pz-err{max-width:260px;white-space:normal;line-height:1.35}
 @media (max-width:1100px){.pz-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.pz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -728,7 +728,10 @@ window.BO={
     },
     async delCuenta(id){const {error}=await sb.from('pauta_cuentas').delete().eq('id',id);if(error)throw err(error)},
     async saveVentas(row){const {error}=await sb.from('pauta_ventas').upsert(Object.assign({},row,{actualizado:new Date().toISOString()}));if(error)throw err(error)},
-    async sync(){const {data,error}=await sb.functions.invoke('pauta-sync',{body:{}});if(error)throw err(error,'El robot de Meta no respondió');return data}
+    async sync(){const {data,error}=await sb.functions.invoke('pauta-sync',{body:{}});
+      if(error){let m='';try{const j=await error.context.json();m=j&&j.error}catch(e){}
+        throw new Error(m||(/Failed to send|FunctionsFetchError|FunctionsRelayError|404/i.test((error.name||'')+' '+(error.message||''))?'No se encontró el robot pauta-sync en Supabase (o tiene "Verify JWT" prendido).':(error.message||'El robot de Meta no respondió')))}
+      return data}
   },
   /* Portal de clientes: función "portal" (ver supabase/portal/) */
   async portal(accion,body){
@@ -2185,7 +2188,7 @@ function pzSetup(){
   ${S.pz.cuentas.map(c=>{const v=S.pz.ventas.find(x=>x.cuenta===c.id)||{};return `<tr><td class="cn">${esc(c.cliente)}</td><td><span class="hint">${esc(c.cuenta_id)}</span></td>
     <td>${objSel('pz-obj-'+c.id,c.objetivo)}</td><td>${num('pz-meta-'+c.id,c.meta,'Meta del mes')}</td><td>${num('pz-pres-'+c.id,c.presupuesto,'Presupuesto del mes')}</td>
     <td>${num('pz-ven-'+c.id,v.ventas,'Ventas reales del mes')}</td><td>${num('pz-ing-'+c.id,v.ingresos,'Ingresos del mes')}</td>
-    <td>${c.ultimo_error?`<span class="pz-s bad">Error</span><div class="hint">${esc(c.ultimo_error.slice(0,80))}</div>`:`<span class="pz-s ${c.ultimo_sync?'ok':'warn'}">${c.ultimo_sync?'Conectada':'Esperando datos'}</span><div class="hint">${pzAgo(c.ultimo_sync)}</div>`}</td>
+    <td>${c.ultimo_error?`<span class="pz-s bad">Error</span><div class="hint pz-err">${esc(c.ultimo_error)}</div>`:`<span class="pz-s ${c.ultimo_sync?'ok':'warn'}">${c.ultimo_sync?'Conectada':'Esperando datos'}</span><div class="hint">${pzAgo(c.ultimo_sync)}</div>`}</td>
     <td style="white-space:nowrap"><button class="btn" data-act="pz-save" data-id="${c.id}">Guardar</button> <button class="btn" data-act="pz-del" data-id="${c.id}">${S.pz.del===c.id?'¿Seguro? Quitar':'Quitar'}</button></td></tr>`}).join('')}
   <tr><td><select class="in" id="pz-new-cli" aria-label="Cliente"><option value="">Elegí un cliente…</option>${S.clients.filter(c=>c.active!==false&&!used.has(c.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
     <td><input class="in pz-in" id="pz-new-act" placeholder="act_123456789" aria-label="Cuenta publicitaria"></td><td>${objSel('pz-new-obj','mensajes')}</td><td>${num('pz-new-meta',null,'Meta del mes','500')}</td><td>${num('pz-new-pres',null,'Presupuesto del mes','1500')}</td><td></td><td></td><td></td>
@@ -2203,7 +2206,7 @@ async function pzAct(a,id){
     if(a==='pz-save'){await BO.pauta.saveCuenta({id,objetivo:v('pz-obj-'+id),meta:n('pz-meta-'+id),presupuesto:n('pz-pres-'+id)});
       await BO.pauta.saveVentas({cuenta:id,periodo:pzPer(),ventas:n('pz-ven-'+id),ingresos:n('pz-ing-'+id)});toast('Guardado')}
     if(a==='pz-del'){if(S.pz.del!==id){S.pz.del=id;render();return}S.pz.del=null;await BO.pauta.delCuenta(id);toast('Cuenta quitada')}
-    if(a==='pz-sync'){S.pz.busy=true;render();const r=await BO.pauta.sync();S.pz.busy=false;const bad=((r&&r.cuentas)||[]).filter(x=>!x.ok).length;toast(bad?`Actualizado, pero ${bad} cuenta(s) con error`:'Datos actualizados',!!bad)}
+    if(a==='pz-sync'){S.pz.busy=true;render();const r=await BO.pauta.sync();S.pz.busy=false;const cs=(r&&r.cuentas)||[];const bad=cs.filter(x=>!x.ok);toast(!cs.length?'No hay cuentas activas para actualizar':bad.length?`${bad[0].cliente}: ${bad[0].error}`+(bad.length>1?` (y ${bad.length-1} más)`:''):'Datos actualizados',!!bad.length)}
   }catch(e){S.pz.busy=false;toast('No se pudo: '+((e&&e.message)||'error'),1)}
   await pzLoad();
 }

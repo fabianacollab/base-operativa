@@ -36,18 +36,44 @@ function resultados(actions: { action_type: string; value: string }[] | undefine
   return 0;
 }
 
+// Traduce los errores de Meta a algo que se entienda y diga qué hacer.
+function explicar(e: { message?: string; code?: number; error_subcode?: number; error_user_msg?: string } | undefined, status: number): string {
+  const m = e?.message || `Meta respondió ${status}`;
+  const c = e?.code, sc = e?.error_subcode;
+  if (/api access blocked/i.test(m) || c === 200 && /blocked/i.test(m))
+    return "Meta bloquea la app (API access blocked). En developers.facebook.com > app Collab Pauta: revisar que no esté restringida, que tenga el caso de uso de Marketing API con ads_read y que esta cuenta publicitaria esté en Configuración > Avanzada > Cuentas publicitarias.";
+  if (c === 190 || /malformed|session has expired|invalid oauth/i.test(m))
+    return "La clave de Meta no sirve (vencida o mal copiada). Generar una nueva en Usuarios del sistema y reemplazar META_TOKEN en Supabase.";
+  if (c === 100 && (sc === 33 || /does not exist|missing permissions|unsupported get request/i.test(m)))
+    return "El usuario del sistema no ve esta cuenta. En Configuración del negocio > Usuarios del sistema > Asignar activos, darle esta cuenta publicitaria. Revisar también el número act_.";
+  if (c === 10 || c === 200 || /permission/i.test(m))
+    return `Falta un permiso en Meta (${m}). La clave tiene que tener ads_read y la cuenta tiene que estar asignada al usuario del sistema.`;
+  if (c === 4 || c === 17 || c === 613 || c === 80004)
+    return "Meta pidió esperar (demasiadas consultas). Se reintenta solo en la próxima hora.";
+  return `${m}${c ? ` (código ${c}${sc ? "/" + sc : ""})` : ""}`;
+}
+
 async function graph(path: string, params: Record<string, string>, token: string): Promise<Fila[]> {
   const out: Fila[] = [];
   let url: string | null = `${GRAPH}/${path}?` + new URLSearchParams({ ...params, access_token: token });
   while (url) {
     const r = await fetch(url);
     const j = await r.json();
-    if (!r.ok || j.error) throw new Error(j.error?.message || `Meta respondió ${r.status}`);
+    if (!r.ok || j.error) throw new Error(explicar(j.error, r.status));
     if (Array.isArray(j.data)) out.push(...j.data);
     else out.push(j);
     url = j.paging?.next || null;
   }
   return out;
+}
+
+// 'direccion' | 'pauta' | null. Usa la función de 04_permisos.sql; si todavía no está, mira solo "members".
+// deno-lint-ignore no-explicit-any
+async function permiso(admin: any, uid: string): Promise<string | null> {
+  const r = await admin.rpc("pauta_permiso", { p_uid: uid });
+  if (!r.error) return r.data || null;
+  const { data: m } = await admin.from("members").select("role,active").eq("uid", uid).maybeSingle();
+  return m && m.active !== false && ["direccion", "pauta"].includes(m.role) ? m.role : null;
 }
 
 Deno.serve(async (req) => {
@@ -76,8 +102,7 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ error: "No autorizado" }, 401);
-    const { data: m } = await admin.from("members").select("role,active").eq("uid", u.user.id).maybeSingle();
-    if (!m || !["direccion", "pauta"].includes(m.role) || m.active === false) return json({ error: "No autorizado" }, 403);
+    if (!(await permiso(admin, u.user.id))) return json({ error: "Tu usuario no tiene permiso de Pauta (Dirección o rol Pauta)." }, 403);
   }
 
   const { data: cuentas, error } = await admin.from("pauta_cuentas").select("*").eq("activo", true).eq("red", "meta");
@@ -94,13 +119,14 @@ Deno.serve(async (req) => {
       const info = (await graph(act, { fields: "currency" }, token))[0] as { currency?: string };
       const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,reach,actions" };
       const tot = (await graph(`${act}/insights`, { ...base, level: "account" }, token))[0] as Fila | undefined;
+      const per = typeof tot?.date_start === "string" ? tot.date_start.slice(0, 7) : periodo;
       const camps = await graph(
         `${act}/insights`,
         { ...base, level: "campaign", fields: base.fields + ",campaign_id,campaign_name", limit: "200" },
         token,
       );
       const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined) => ({
-        cuenta_id: c.cuenta_id, periodo, nivel, item_id: id, nombre,
+        cuenta_id: c.cuenta_id, periodo: per, nivel, item_id: id, nombre,
         gasto: Number(x?.spend) || 0,
         impresiones: Number(x?.impressions) || 0,
         clics: Number(x?.clicks) || 0,
