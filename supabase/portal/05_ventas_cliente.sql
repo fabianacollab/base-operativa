@@ -26,3 +26,16 @@ create policy portal_ventas_equipo on public.portal_ventas
   for all to authenticated using (public.pauta_puede()) with check (public.pauta_puede());
 revoke all on public.portal_ventas from anon;
 grant select, insert, update, delete on public.portal_ventas to authenticated;
+
+-- Copia por 30 minutos del informe completo de cada cliente, para no pedirle lo mismo a Windsor en cada visita.
+-- Solo la usa la función "portal" (con su clave de servidor). Nadie más la puede leer.
+create table if not exists public.portal_informe_cache (
+  client_id text not null,
+  desde date not null,
+  hasta date not null,
+  datos jsonb not null,
+  creado timestamptz not null default now(),
+  primary key (client_id, desde, hasta)
+);
+alter table public.portal_informe_cache enable row level security;
+revoke all on public.portal_informe_cache from anon, authenticated;

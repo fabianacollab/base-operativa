@@ -48,3 +48,7 @@ Supabase → **Edge Functions** → `pauta-sync` → **Code**: reemplazar todo p
 Con eso el cliente ve el botón **Cargar ventas** en su portal: elige el día, cuántas ventas cerró y cuánto vendió. El portal le muestra el costo real por venta y el retorno. Si carga el mismo día dos veces, se reemplaza.
 
 La sección **Tus reportes** (resumen semanal de Collab IA y PDF mensual) aparece sola cuando el módulo Pauta crea la tabla `pauta_reportes` y el depósito privado `reportes`. Hasta entonces no se muestra.
+
+## 7. Métricas completas, Google y TikTok
+
+No hay que hacer nada extra: el portal le pide a `pauta-sync` el informe completo del período (alcance, frecuencia, todos los resultados, plataformas, ubicaciones, edad y género) con la clave del robot `PAUTA_CRON_KEY`, que ya está cargada en el proyecto. Guarda una copia por 30 minutos en `portal_informe_cache` (la crea el SQL 05) para no consultar Windsor en cada visita. Cuando Google Ads o TikTok estén conectados en Windsor y en Base, aparecen solos en el mismo panel. Si el informe no responde, el portal muestra los números guardados de siempre.

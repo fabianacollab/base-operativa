@@ -81,6 +81,11 @@ h2{font-size:17px;font-weight:600}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}.col>.card{flex:0 0 auto}.col>.card:last-child{flex:1 1 auto}
 .sales{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
 .vl{list-style:none;margin:14px 0 0;padding:0;max-height:180px;overflow:auto;border-top:1px solid var(--line)}.vl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13.5px}.vl small{display:block;color:var(--muted)}.vl button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px}
+.res{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.res .on{border-color:var(--pink)}.res small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.res .d{margin-top:4px;font-size:12px;background:none;border:0;padding:0;border-radius:0}
+.donde{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}.donde h3{font-size:14px;margin-bottom:10px}
+.hb,.eg{display:grid;grid-template-columns:120px 1fr 64px;align-items:center;gap:10px;font-size:13px;margin:7px 0}.eg{grid-template-columns:52px 1fr 1fr 56px}.hb span,.eg span{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb i,.eg i{display:block;height:8px;background:var(--track);border-radius:9px;overflow:hidden}.hb b,.eg b{display:block;height:100%;background:var(--pink);border-radius:9px}.eg b.m{background:var(--info)}.hb em,.eg em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.leg2{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}.leg2 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--pink)}.leg2 .sw.m{background:var(--info)}
+.thumb{width:40px;height:40px;border-radius:8px;object-fit:cover;flex:0 0 40px;background:var(--track)}.adn{display:flex;gap:10px;align-items:center}
 .rep{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.rep .md{color:var(--soft);line-height:1.55;font-size:14.5px;white-space:pre-line;margin-top:10px}.rep ul.rl{list-style:none;margin:0;padding:0}.rep .rl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:14px}.rep .rl small{display:block;color:var(--muted)}
 .sales .v{font-size:18px;font-weight:700;margin-top:4px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;margin-top:6px}
@@ -188,7 +193,7 @@ const LOC={es:'es-PY',en:'en-US',pt:'pt-BR'};
 const TX={
 es:{titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entrá con el mail y la contraseña que te pasó tu agencia.',mail:'Mail',clave:'Contraseña',entrar:'Entrar',entrando:'Entrando…',olvido:'¿Te olvidaste la contraseña? Pedile una nueva a tu agencia.',saliste:'Saliste de tu panel.',
  act:'Actualizado',sinDatos:'todavía sin datos',recien:'recién',haceMin:'hace {n} min',haceH:'hace {n} h',haceD:'hace {n} días',
- hola:'Hola{n}, así va tu publicidad este mes',cerro:'Así cerró tu publicidad en {m}',rangoT:'Así va tu publicidad',del:'Del {a} al {b}',redes:'Facebook e Instagram',
+ hola:'Hola{n}, así va tu publicidad este mes',cerro:'Así cerró tu publicidad en {m}',rangoT:'Así va tu publicidad',del:'Del {a} al {b}',redes:'Facebook e Instagram',frec:'Frecuencia',frecH:'Veces que cada persona vio tus anuncios',cpm:'Costo por mil',cpmH:'Lo que cuesta mostrar tus anuncios 1.000 veces',clicsE:'Clics en el enlace',clicsEH:'Fueron a tu web o a escribirte',ctrE:'CTR del enlace',todosRes:'Todos tus resultados',todosResS:'Lo que lograron tus anuncios en este período, comparado con el anterior.',cadaUno:'{c} c/u',valorCompras:'Valor de las compras',roas:'Retorno (ROAS)',roasH:'Por cada Gs. 1 invertido',dondeT:'Dónde y a quién se mostraron',platT:'Plataformas',edadT:'Edad y género',ubicT:'Ubicaciones',hombres:'Hombres',mujeres:'Mujeres',
  demo:'<b>Datos de ejemplo.</b> Así ve el cliente su panel. Los números son ficticios.',vista:'<b>Vista previa.</b> Estás viendo exactamente lo que ve este cliente.',
  conectando:'Todavía estamos conectando tus cuentas publicitarias. En cuanto estén, acá vas a ver todo en tiempo real.',
  inversionMes:'Inversión del mes',inversionPer:'Inversión del período',de:'de',usado:'Usado',ritmoOk:'Vamos al ritmo justo',ritmoRap:'Va más rápido de lo previsto',ritmoLen:'Va más lento de lo previsto',mesCerrado:'Mes cerrado',dia:'Día {d} de {t}',mesCompleto:'Mes completo',
@@ -207,11 +212,11 @@ es:{titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entr�
  claveAct:'Contraseña actual',claveNueva:'Contraseña nueva (mínimo 8)',claveRep:'Repetí la nueva',cancelar:'Cancelar',guardar:'Guardar',noCoinciden:'Las contraseñas nuevas no coinciden.',cargarV:'Cargar ventas',ventasVacio:'Todavía no hay ventas cargadas en este período. Cargalas para ver cuánto te cuesta cada venta real.',costoVenta:'Costo por venta',diaV:'Día',cantV:'Cantidad de ventas',montoV:'Monto vendido (opcional)',notaV:'Nota (opcional)',notaPh:'Ej.: 3 por WhatsApp, 1 en el local',ventasOk:'Listo: guardamos tus ventas.',borrar:'Borrar',cargadas:'Lo que cargaste en este período',ventasH:'Si ya cargaste ese día, se reemplaza.',ventasVer:'En la vista previa no se pueden cargar ventas.',reportesT:'Tus reportes',semanalT:'Resumen de la semana',semanalDe:'Collab IA · {a} al {b}',mensualT:'Reporte mensual',semanalL:'Resumen semanal',pdf:'Descargar PDF',pdfDemo:'En el ejemplo no hay PDF para descargar.',claveOk:'Listo: tu contraseña cambió.',
  iaBtn:'Preguntale a Collab IA',iaSub:'Tu asistente de publicidad',iaHola:'¡Hola{n}! Soy Collab IA. Conozco los números de tu publicidad y te los explico simple. ¿Qué querés saber?',iaPh:'Escribí tu pregunta…',iaNota:'Collab IA puede equivocarse. Para cambios en tus campañas, hablá con tu equipo de Collab.',
  iaS1:'¿Cómo viene mi publicidad este mes?',iaS2:'¿Qué campaña funciona mejor y por qué?',iaS3:'¿Por qué me rechazaron anuncios?',
- objetivos:{mensajes:['mensaje','mensajes','mensajes de WhatsApp','cliente que escribe'],leads:['contacto','contactos','contactos interesados','persona interesada'],ventas:['compra','compras','compras en tu web','compra'],turnos:['turno','turnos','turnos agendados','turno'],llamadas:['llamada','llamadas','llamadas','llamada'],registros:['registro','registros','registros en tu web','persona que se registra'],visitas:['visita','visitas','visitas a tu web','visita']},
+ objetivos:{mensajes:['mensaje','mensajes','mensajes de WhatsApp','cliente que escribe'],leads:['contacto','contactos','contactos interesados','persona interesada'],ventas:['compra','compras','compras en tu web','compra'],turnos:['turno','turnos','turnos agendados','turno'],llamadas:['llamada','llamadas','llamadas','llamada'],registros:['registro','registros','registros en tu web','persona que se registra'],visitas:['visita','visitas','visitas a tu web','visita'],clics:['clic','clics','clics en el enlace','clic'],interacciones:['interacción','interacciones','interacciones con tus publicaciones','interacción'],thruplay:['ThruPlay','ThruPlays','videos vistos 15 segundos o más','ThruPlay'],reproducciones:['reproducción','reproducciones','reproducciones de video','reproducción'],seguidores:['seguidor','seguidores','seguidores nuevos','seguidor nuevo'],alcance:['persona alcanzada','personas alcanzadas','personas alcanzadas','persona alcanzada'],carrito:['agregado al carrito','agregados al carrito','productos agregados al carrito','agregado al carrito'],pago:['pago iniciado','pagos iniciados','pagos iniciados','pago iniciado'],contenido:['vista de producto','vistas de producto','vistas de producto','vista de producto']},
  meses:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']},
 en:{titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:'Sign in with the email and password your agency sent you.',mail:'Email',clave:'Password',entrar:'Sign in',entrando:'Signing in…',olvido:'Forgot your password? Ask your agency for a new one.',saliste:'You signed out.',
  act:'Updated',sinDatos:'no data yet',recien:'just now',haceMin:'{n} min ago',haceH:'{n} h ago',haceD:'{n} days ago',
- hola:'Hi{n}, here is how your ads are doing this month',cerro:'How your ads closed in {m}',rangoT:'How your ads are doing',del:'From {a} to {b}',redes:'Facebook and Instagram',
+ hola:'Hi{n}, here is how your ads are doing this month',cerro:'How your ads closed in {m}',rangoT:'How your ads are doing',del:'From {a} to {b}',redes:'Facebook and Instagram',frec:'Frequency',frecH:'Times each person saw your ads',cpm:'Cost per 1,000',cpmH:'What it costs to show your ads 1,000 times',clicsE:'Link clicks',clicsEH:'Went to your website or messaged you',ctrE:'Link CTR',todosRes:'All your results',todosResS:'What your ads achieved this period, compared with the previous one.',cadaUno:'{c} each',valorCompras:'Purchase value',roas:'Return (ROAS)',roasH:'For every 1 spent',dondeT:'Where and to whom they were shown',platT:'Platforms',edadT:'Age and gender',ubicT:'Placements',hombres:'Men',mujeres:'Women',
  demo:'<b>Sample data.</b> This is what your client sees. The numbers are made up.',vista:'<b>Preview.</b> You are seeing exactly what this client sees.',
  conectando:'We are still connecting your ad accounts. As soon as they are ready, you will see everything here in real time.',
  inversionMes:'Spend this month',inversionPer:'Spend in this period',de:'of',usado:'Used',ritmoOk:'Right on pace',ritmoRap:'Spending faster than planned',ritmoLen:'Spending slower than planned',mesCerrado:'Month closed',dia:'Day {d} of {t}',mesCompleto:'Full month',
@@ -230,11 +235,11 @@ en:{titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:
  claveAct:'Current password',claveNueva:'New password (at least 8)',claveRep:'Repeat new password',cancelar:'Cancel',guardar:'Save',noCoinciden:'The new passwords do not match.',cargarV:'Add sales',ventasVacio:'No sales reported for this period yet. Add them to see what each real sale costs you.',costoVenta:'Cost per sale',diaV:'Day',cantV:'Number of sales',montoV:'Amount sold (optional)',notaV:'Note (optional)',notaPh:'E.g. 3 via WhatsApp, 1 in store',ventasOk:'Done: your sales were saved.',borrar:'Delete',cargadas:'What you reported this period',ventasH:'If you already reported that day, it gets replaced.',ventasVer:'Sales cannot be added in the preview.',reportesT:'Your reports',semanalT:'Weekly summary',semanalDe:'Collab IA · {a} to {b}',mensualT:'Monthly report',semanalL:'Weekly summary',pdf:'Download PDF',pdfDemo:'There is no PDF to download in the example.',claveOk:'Done: your password was changed.',
  iaBtn:'Ask Collab AI',iaSub:'Your advertising assistant',iaHola:'Hi{n}! I am Collab AI. I know your ad numbers and explain them simply. What would you like to know?',iaPh:'Type your question…',iaNota:'Collab AI can make mistakes. For changes to your campaigns, talk to your Collab team.',
  iaS1:'How are my ads doing this month?',iaS2:'Which campaign works best and why?',iaS3:'Why were some of my ads rejected?',
- objetivos:{mensajes:['message','messages','WhatsApp messages','customer who writes'],leads:['lead','leads','interested contacts','interested person'],ventas:['purchase','purchases','purchases on your website','purchase'],turnos:['booking','bookings','booked appointments','booking'],llamadas:['call','calls','calls','call'],registros:['sign-up','sign-ups','sign-ups on your website','person who signs up'],visitas:['visit','visits','website visits','visit']},
+ objetivos:{mensajes:['message','messages','WhatsApp messages','customer who writes'],leads:['lead','leads','interested contacts','interested person'],ventas:['purchase','purchases','purchases on your website','purchase'],turnos:['booking','bookings','booked appointments','booking'],llamadas:['call','calls','calls','call'],registros:['sign-up','sign-ups','sign-ups on your website','person who signs up'],visitas:['visit','visits','website visits','visit'],clics:['link click','link clicks','link clicks','link click'],interacciones:['engagement','engagements','post engagements','engagement'],thruplay:['ThruPlay','ThruPlays','videos watched 15+ seconds','ThruPlay'],reproducciones:['video play','video plays','video plays','video play'],seguidores:['follower','followers','new followers','new follower'],alcance:['person reached','people reached','people reached','person reached'],carrito:['add to cart','adds to cart','adds to cart','add to cart'],pago:['checkout started','checkouts started','checkouts started','checkout started'],contenido:['product view','product views','product views','product view']},
  meses:['January','February','March','April','May','June','July','August','September','October','November','December']},
 pt:{titulo:'Painel de publicidade',entrarT:'Seu painel de publicidade',entrarS:'Entre com o e-mail e a senha que sua agência enviou.',mail:'E-mail',clave:'Senha',entrar:'Entrar',entrando:'Entrando…',olvido:'Esqueceu a senha? Peça uma nova à sua agência.',saliste:'Você saiu do painel.',
  act:'Atualizado',sinDatos:'ainda sem dados',recien:'agora',haceMin:'há {n} min',haceH:'há {n} h',haceD:'há {n} dias',
- hola:'Olá{n}, veja como vai sua publicidade este mês',cerro:'Como fechou sua publicidade em {m}',rangoT:'Como vai sua publicidade',del:'De {a} a {b}',redes:'Facebook e Instagram',
+ hola:'Olá{n}, veja como vai sua publicidade este mês',cerro:'Como fechou sua publicidade em {m}',rangoT:'Como vai sua publicidade',del:'De {a} a {b}',redes:'Facebook e Instagram',frec:'Frequência',frecH:'Vezes que cada pessoa viu seus anúncios',cpm:'Custo por mil',cpmH:'Quanto custa exibir seus anúncios 1.000 vezes',clicsE:'Cliques no link',clicsEH:'Foram ao seu site ou escreveram para você',ctrE:'CTR do link',todosRes:'Todos os seus resultados',todosResS:'O que seus anúncios alcançaram neste período, comparado com o anterior.',cadaUno:'{c} cada',valorCompras:'Valor das compras',roas:'Retorno (ROAS)',roasH:'Para cada 1 investido',dondeT:'Onde e para quem foram exibidos',platT:'Plataformas',edadT:'Idade e gênero',ubicT:'Posicionamentos',hombres:'Homens',mujeres:'Mulheres',
  demo:'<b>Dados de exemplo.</b> É assim que o cliente vê o painel. Os números são fictícios.',vista:'<b>Pré-visualização.</b> Você está vendo exatamente o que este cliente vê.',
  conectando:'Ainda estamos conectando suas contas de anúncios. Assim que estiverem prontas, você verá tudo aqui em tempo real.',
  inversionMes:'Investimento do mês',inversionPer:'Investimento do período',de:'de',usado:'Usado',ritmoOk:'No ritmo certo',ritmoRap:'Gastando mais rápido que o previsto',ritmoLen:'Gastando mais devagar que o previsto',mesCerrado:'Mês fechado',dia:'Dia {d} de {t}',mesCompleto:'Mês completo',
@@ -253,7 +258,7 @@ pt:{titulo:'Painel de publicidade',entrarT:'Seu painel de publicidade',entrarS:'
  claveAct:'Senha atual',claveNueva:'Nova senha (mínimo 8)',claveRep:'Repita a nova senha',cancelar:'Cancelar',guardar:'Salvar',noCoinciden:'As novas senhas não coincidem.',cargarV:'Informar vendas',ventasVacio:'Ainda não há vendas informadas neste período. Informe-as para ver quanto custa cada venda real.',costoVenta:'Custo por venda',diaV:'Dia',cantV:'Quantidade de vendas',montoV:'Valor vendido (opcional)',notaV:'Nota (opcional)',notaPh:'Ex.: 3 pelo WhatsApp, 1 na loja',ventasOk:'Pronto: suas vendas foram salvas.',borrar:'Apagar',cargadas:'O que você informou neste período',ventasH:'Se você já informou esse dia, ele é substituído.',ventasVer:'Na pré-visualização não dá para informar vendas.',reportesT:'Seus relatórios',semanalT:'Resumo da semana',semanalDe:'Collab IA · {a} a {b}',mensualT:'Relatório mensal',semanalL:'Resumo semanal',pdf:'Baixar PDF',pdfDemo:'No exemplo não há PDF para baixar.',claveOk:'Pronto: sua senha foi alterada.',
  iaBtn:'Pergunte à Collab IA',iaSub:'Sua assistente de publicidade',iaHola:'Olá{n}! Sou a Collab IA. Conheço os números da sua publicidade e explico de forma simples. O que você quer saber?',iaPh:'Escreva sua pergunta…',iaNota:'A Collab IA pode errar. Para mudanças nas campanhas, fale com sua equipe da Collab.',
  iaS1:'Como vai minha publicidade este mês?',iaS2:'Qual campanha funciona melhor e por quê?',iaS3:'Por que meus anúncios foram reprovados?',
- objetivos:{mensajes:['mensagem','mensagens','mensagens de WhatsApp','cliente que escreve'],leads:['contato','contatos','contatos interessados','pessoa interessada'],ventas:['compra','compras','compras no seu site','compra'],turnos:['agendamento','agendamentos','agendamentos','agendamento'],llamadas:['ligação','ligações','ligações','ligação'],registros:['cadastro','cadastros','cadastros no seu site','pessoa que se cadastra'],visitas:['visita','visitas','visitas ao seu site','visita']},
+ objetivos:{mensajes:['mensagem','mensagens','mensagens de WhatsApp','cliente que escreve'],leads:['contato','contatos','contatos interessados','pessoa interessada'],ventas:['compra','compras','compras no seu site','compra'],turnos:['agendamento','agendamentos','agendamentos','agendamento'],llamadas:['ligação','ligações','ligações','ligação'],registros:['cadastro','cadastros','cadastros no seu site','pessoa que se cadastra'],visitas:['visita','visitas','visitas ao seu site','visita'],clics:['clique','cliques','cliques no link','clique'],interacciones:['interação','interações','interações com suas publicações','interação'],thruplay:['ThruPlay','ThruPlays','vídeos vistos 15 segundos ou mais','ThruPlay'],reproducciones:['reprodução','reproduções','reproduções de vídeo','reprodução'],seguidores:['seguidor','seguidores','novos seguidores','novo seguidor'],alcance:['pessoa alcançada','pessoas alcançadas','pessoas alcançadas','pessoa alcançada'],carrito:['adição ao carrinho','adições ao carrinho','adições ao carrinho','adição ao carrinho'],pago:['checkout iniciado','checkouts iniciados','checkouts iniciados','checkout iniciado'],contenido:['visualização de produto','visualizações de produto','visualizações de produto','visualização de produto']},
  meses:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']}
 };
 const pref=(k,def)=>localStorage.getItem('collab-portal-'+k)||def;
@@ -323,7 +328,7 @@ function salir(){localStorage.removeItem(KEY);S.sesion='';S.d=null;S.ia={open:fa
 async function cargar(){
   const r=rango(S.sel);
   try{
-    S.d=DEMO?demo(r):VER?await api('admin_vista',{id:VER,...r},baseJwt()):await api('datos',r);
+    S.d=DEMO?demoFull(r):VER?await api('admin_vista',{id:VER,...r},baseJwt()):await api('datos',r);
     render();
   }catch(x){
     if(VER){$('#app').innerHTML=`<div class="loading">${esc(x.message)}. Abrí esta vista desde Base con tu usuario de Dirección.</div>`;return}
@@ -349,16 +354,20 @@ function selPeriodo(d){
   return `<select class="pill" id="per" aria-label="Período">${o('mes',T('per_mes'))}${o('7',T('per_7'))}${o('30',T('per_30'))}${o('ant',T('per_ant'))}${o('tri',T('per_tri'))}${hist.length?`<optgroup label="${T('per_hist')}">${hist.map(p=>{const x=mesDe(p);return o(p,x.nombre[0].toUpperCase()+x.nombre.slice(1)+' '+x.y)}).join('')}</optgroup>`:''}${o('custom',T('per_custom'))}</select>`;
 }
 function render(){
-  const d=S.d,cur=d.moneda,per=d.permisos||{},ob=(T('objetivos')[d.objetivo])||T('objetivos').mensajes;
-  const obDe=tp=>(tp&&T('objetivos')[tp])||ob;
-  const otros=d.desglose?Object.entries(d.desglose).filter(([k,v])=>k!==d.objetivo&&v>0&&T('objetivos')[k]):[];
+  const d=S.d,C=d.completo&&d.completo.total?d.completo:null,cur=d.moneda,per=d.permisos||{},OB=T('objetivos');
+  const objK=d.objetivo&&d.objetivo!=='auto'&&OB[d.objetivo]?d.objetivo:C&&C.total.principal&&OB[C.total.principal.tipo]?C.total.principal.tipo:'mensajes';
+  const ob=OB[objK];
+  const obDe=tp=>(tp&&OB[tp])||ob;
+  const des=C?C.total.resultados:d.desglose;
+  const otros=des?Object.entries(des).filter(([k,v])=>k!==objK&&v>0&&OB[k]&&k!=='alcance'&&!(C&&k==='clics')):[];
   const extra=otros.length?`<div class="barlegend" style="margin-top:10px"><span>${T('ademas')} ${otros.map(([k,v])=>`<b>${num(v)}</b> ${v===1?obDe(k)[0]:obDe(k)[1]}`).join(' · ')}</span></div>`:'';
   const esMes=!!d.periodo&&!d.desde;
   const hoy=new Date(),mesHoy=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`;
   const M=esMes?mesDe(d.periodo):null,esHoy=esMes&&d.periodo===mesHoy;
   const dia=esMes?(esHoy?hoy.getDate():M.dias):0,frac=esMes?dia/M.dias:1;
-  const prevTxt=esMes?mesNom((M.m+10)%12):T('perAnt');
-  const t=d.total||{},a=d.anterior||{};
+  const prevTxt=esMes&&!C?mesNom((M.m+10)%12):T('perAnt');
+  const mt=x=>x?{gasto:x.gasto,impresiones:x.impresiones,clics:x.clics,alcance:x.alcance,resultados:(x.resultados&&x.resultados[objK])||0}:{};
+  const t=C?mt(C.total):d.total||{},a=C?mt(C.anterior):d.anterior||{};
   const ctr=t.impresiones?t.clics/t.impresiones*100:0,ctrA=a.impresiones?a.clics/a.impresiones*100:0;
   const cpc=t.clics&&t.gasto!=null?t.gasto/t.clics:null,cpcA=a.clics&&a.gasto!=null?a.gasto/a.clics:null;
   const cpr=t.resultados&&t.gasto!=null?t.gasto/t.resultados:null,cprA=a.resultados&&a.gasto!=null?a.gasto/a.resultados:null;
@@ -392,8 +401,20 @@ function render(){
     k(num(ctr,2)+'%',T('ctr'),delta(ctr,ctrA,false,prevTxt),T('ctrH',{n:num(ctr,ctr<1?1:0)})),
   ];
   if(montos){kpis.push(k(money(cpc,cur),T('cpc'),delta(cpc,cpcA,true,prevTxt),T('cpcH')));kpis.push(k(money(cpr,cur),T('cpr',{o:ob[0]}),delta(cpr,cprA,true,prevTxt),T('cprH',{o:ob[3]})))}
-  const camps=d.campanas||[];const tr=camps.reduce((s,c)=>s+c.resultados,0);const avg=tr?camps.reduce((s,c)=>s+(c.gasto||0),0)/tr:null;
-  const est=c=>{if(!c.resultados)return ['b',T('conocer')];if(!montos||!avg||c.gasto==null)return ['g',T('activa')];const x=c.gasto/c.resultados/avg;return x<.85?['g',T('muyBien')]:x<=1.15?['g',T('bien')]:['y',T('mejorando')]};
+  if(C){const x=C.total,y=C.anterior||{};kpis.length=0;
+    kpis.push(k(x.alcance!=null?num(x.alcance):'—',T('alcance'),delta(x.alcance,y.alcance,false,prevTxt),T('alcanceH')));
+    kpis.push(k(x.frecuencia!=null?num(x.frecuencia,2):'—',T('frec'),'',T('frecH')));
+    kpis.push(k(num(x.impresiones),T('impr'),delta(x.impresiones,y.impresiones,false,prevTxt),T('imprH')));
+    kpis.push(k(num(x.clics_enlace),T('clicsE'),delta(x.clics_enlace,y.clics_enlace,false,prevTxt),T('clicsEH')));
+    kpis.push(k(x.ctr_enlace!=null?num(x.ctr_enlace,2)+'%':'—',T('ctrE'),delta(x.ctr_enlace,y.ctr_enlace,false,prevTxt),T('ctrH',{n:num(x.ctr_enlace||0,(x.ctr_enlace||0)<1?1:0)})));
+    if(montos){kpis.push(k(x.cpm!=null?money(x.cpm,cur):'—',T('cpm'),delta(x.cpm,y.cpm,true,prevTxt),T('cpmH')));
+      kpis.push(k(x.cpc_enlace!=null?money(x.cpc_enlace,cur):'—',T('cpc'),delta(x.cpc_enlace,y.cpc_enlace,true,prevTxt),T('cpcH')));
+      const c1=x.costo_tipo&&x.costo_tipo[objK],c0=y.costo_tipo&&y.costo_tipo[objK];
+      kpis.push(k(c1!=null?money(c1,cur):'—',T('cpr',{o:ob[0]}),delta(c1,c0,true,prevTxt),T('cprH',{o:ob[3]})))}
+  }
+  const camps=C&&C.campanas?C.campanas.filter(c=>c.gasto||c.impresiones).map(c=>{const old=(d.campanas||[]).find(o=>o.nombre===c.nombre)||{};const p=c.principal||{};return {nombre:c.nombre,red:c.red,tipo:p.tipo||c.tipo,gasto:c.gasto,clics:c.clics_enlace||c.clics,impresiones:c.impresiones,resultados:p.n||0,ctr:c.ctr_enlace,frecuencia:c.frecuencia,anuncios:old.anuncios!=null?old.anuncios:null}}).sort((x,y)=>(y.gasto||0)-(x.gasto||0)||y.resultados-x.resultados):(d.campanas||[]);const tr=camps.reduce((s,c)=>s+c.resultados,0);const avg=tr?camps.reduce((s,c)=>s+(c.gasto||0),0)/tr:null;
+  const avgT=tp=>{const l=camps.filter(c=>(c.tipo||objK)===tp&&c.resultados);const n=l.reduce((s,c)=>s+c.resultados,0);return n&&l.length>1?l.reduce((s,c)=>s+(c.gasto||0),0)/n:null};
+  const est=c=>{if(!c.resultados)return ['b',T('conocer')];const av=C?avgT(c.tipo||objK):avg;if(!montos||!av||c.gasto==null)return ['g',T('activa')];const x=c.gasto/c.resultados/av;return x<.85?['g',T('muyBien')]:x<=1.15?['g',T('bien')]:['y',T('mejorando')]};
   const v=d.ventas;const nota=d.nota&&d.nota.texto;
   const notaHtml=nota?`<div class="card note"><h2>${T('resumen')}</h2><div class="av"><i>${esc((d.nota.autor||'C')[0].toUpperCase())}</i>${esc(d.nota.autor||'Collab')} · Collab${d.nota.fecha?', '+new Date(d.nota.fecha).toLocaleDateString(LOC[S.lang],{day:'numeric',month:'long'}):''}</div><p>${esc(nota)}</p></div>`:'';
   const hayV=v&&(v.ventas||v.ingresos);
@@ -408,17 +429,18 @@ function render(){
     ${selPeriodo(d)}
     <div class="menu"><button class="ico menu-b" id="mb" aria-label="${T('menuCuenta')}" aria-expanded="${S.menu}">${DEMO||VER?'⚙':esc((nombre||'?')[0].toUpperCase())}</button>${S.menu?menuHtml(d):''}</div></div></header>
   <h1>${titulo}</h1>
-  <p class="sub">${subt} · ${T('redes')}</p>
+  <p class="sub">${subt} · ${C&&C.redes&&C.redes.some(x=>x!=='meta')?C.redes.map(x=>x==='meta'?T('redes'):RED[x]||x).join(' · '):T('redes')}</p>
   ${S.sel==='custom'?`<form class="custom" id="cf">${T('desde')} <input type="date" id="cd" required value="${esc(S.desde)}" max="${ymd(hoy)}"> ${T('hasta')} <input type="date" id="ch" required value="${esc(S.hasta)}" max="${ymd(hoy)}"> <button class="btn sm">${T('aplicar')}</button></form>`:''}
   ${DEMO?`<div class="banner">${T('demo')}</div>`:''}
   ${VER?`<div class="banner">${T('vista')}</div>`:''}
   ${!d.conectado?`<div class="card empty" style="margin-top:24px">${T('conectando')}</div>`:`
   <div class="hero ${n<2?'one':''}">${hero}</div>
-  <div class="kpis ${kpis.length===4?'k4':''}">${kpis.join('')}</div>
+  <div class="kpis ${kpis.length===4||kpis.length===8?'k4':''}" ${C&&kpis.length!==8?'style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"':''}>${kpis.join('')}</div>
   <div class="row ${lado?'':'one'}"><div class="card"><div class="ch"><h2>${T('diario')}</h2><div class="leg">${montos?`<span><i class="sw"></i>${T('inversion')}</span>`:''}<span><i class="sw p"></i>${ob[1][0].toUpperCase()+ob[1].slice(1)}</span></div></div><div id="chart"></div></div>${lado}</div>
+  ${C?resultadosHtml(C,montos,cur,objK,prevTxt)+dondeHtml(C):''}
   ${per.campanas!==false?`<div class="card" style="margin-bottom:18px"><div class="ch"><h2>${T('campanas')}</h2><span class="lab hide-m">${T('ordenadas')}</span></div>
    ${d.campanas==null?`<div class="empty">${T('campMes')}</div>`:camps.length?`<div class="tblw"><table><tr><th>${T('campana')}</th>${montos?`<th class="hide-m">${T('inversion')}</th>`:''}<th class="hide-m">${T('clics')}</th><th>${T('resultados')}</th>${montos?`<th>${T('costoU')}</th>`:''}<th class="hide-m">${T('estado')}</th></tr>
-   ${camps.map(c=>{const s=est(c);return `<tr><td>${esc(c.nombre)}${c.anuncios!=null?`<small>${c.anuncios===1?T('unAd'):T('nAds',{n:num(c.anuncios)})}</small>`:''}</td>${montos?`<td class="hide-m">${money(c.gasto,cur)}</td>`:''}<td class="hide-m">${num(c.clics)}</td><td>${c.resultados?num(c.resultados)+' '+(c.resultados===1?obDe(c.tipo)[0]:obDe(c.tipo)[1]):num(c.impresiones)+' '+T('impresiones')}</td>${montos?`<td>${c.resultados?money(c.gasto/c.resultados,cur):'—'}</td>`:''}<td class="hide-m"><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table></div>`:`<div class="empty">${T('sinCamp')}</div>`}</div>
+   ${camps.map(c=>{const s=est(c);return `<tr><td>${esc(c.nombre)}${C&&C.redes&&C.redes.length>1?` <span class="st n">${esc(RED[c.red]||c.red)}</span>`:''}<small>${[c.anuncios!=null?(c.anuncios===1?T('unAd'):T('nAds',{n:num(c.anuncios)})):'',C&&c.ctr!=null?T('ctrE')+' '+num(c.ctr,2)+'%':'',C&&c.frecuencia!=null?T('frec')+' '+num(c.frecuencia,2):''].filter(Boolean).join(' · ')}</small></td>${montos?`<td class="hide-m">${money(c.gasto,cur)}</td>`:''}<td class="hide-m">${num(c.clics)}</td><td>${c.resultados?num(c.resultados)+' '+(c.resultados===1?obDe(c.tipo)[0]:obDe(c.tipo)[1]):num(c.impresiones)+' '+T('impresiones')}</td>${montos?`<td>${c.resultados?money(c.gasto/c.resultados,cur):'—'}</td>`:''}<td class="hide-m"><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table></div>`:`<div class="empty">${T('sinCamp')}</div>`}</div>
   ${anunciosHtml(d,montos,cur,ob)}${reportesHtml(d)}`:''}`}
   <footer><span>${T('pie')}</span><span>${T('hecho')}</span></footer></div>
   ${S.modal==='pw'?vClave():''}${S.modal==='ventas'?vVentas():''}`;
@@ -456,12 +478,13 @@ function anunciosHtml(d,montos,cur,ob){
    ${rej.length?`<div class="rej"><h3>${T('rejT')}</h3><ul>${rej.map(x=>`<li><b>${esc(x.nombre)}</b> · ${esc(x.campana||'')}<span>${esc(x.motivo||T('rejSin'))}</span></li>`).join('')}</ul></div>`:''}
    <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-adtab="${k}" class="${S.adsTab===k?'on':''}" aria-selected="${S.adsTab===k}">${l}</button>`).join('')}</div>
    <div class="tblw"><table><tr><th>${T('anuncio')}</th><th>${T('estado')}</th>${montos?`<th class="hide-m">${T('inversion')}</th>`:''}<th class="hide-m">${T('clics')}</th><th>${T('resultados')}</th></tr>
-   ${lista.slice(0,40).map(x=>{const e=EST[x.estado]||['n','eOtro'];return `<tr><td>${esc(x.nombre)}<small>${esc(x.campana||'')}</small></td><td><span class="st ${e[0]}">${T(e[1])}</span></td>${montos?`<td class="hide-m">${money(x.gasto,cur)}</td>`:''}<td class="hide-m">${num(x.clics)}</td><td>${num(x.resultados)}</td></tr>`}).join('')}</table></div></div>`;
+   ${lista.slice(0,40).map(x=>{const e=EST[x.estado]||['n','eOtro'];return `<tr><td><div class="adn">${x.miniatura?`<img class="thumb" src="${esc(x.miniatura)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<div>${esc(x.nombre)}<small>${esc(x.campana||'')}</small></div></div></td><td><span class="st ${e[0]}">${T(e[1])}</span></td>${montos?`<td class="hide-m">${money(x.gasto,cur)}</td>`:''}<td class="hide-m">${num(x.clics)}</td><td>${x.principal&&x.principal.n?num(x.principal.n)+' '+(x.principal.n===1?(T('objetivos')[x.principal.tipo]||ob)[0]:(T('objetivos')[x.principal.tipo]||ob)[1]):num(x.resultados)}</td></tr>`}).join('')}</table></div></div>`;
 }
 function chart(){
   const el=$('#chart');if(!el)return;const d=S.d;
   const montos=d.permisos&&d.permisos.montos!==false&&d.total.gasto!=null;
-  const rows=(d.diario||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const C=d.completo&&d.completo.diario&&d.completo.diario.length?d.completo:null,tp=C&&C.total.principal&&C.total.principal.tipo;
+  const rows=(C?C.diario.map(f=>({fecha:String(f.clave),gasto:f.gasto,resultados:(tp&&f.resultados&&f.resultados[tp])||0})):(d.diario||[]).slice()).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(!rows.length){el.innerHTML=`<div class="empty">${T('sinDiario')}</div>`;return}
   const mob=el.clientWidth<500,W=Math.max(300,el.clientWidth),H=mob?220:Math.round(Math.min(330,W*.42));
   const pl=montos?44:16,pr=34,pt=18,pb=28,n=rows.length,bw=(W-pl-pr)/n;
@@ -519,6 +542,38 @@ function bindVentas(){
   document.querySelectorAll('[data-vdel]').forEach(b=>b.onclick=()=>enviar({fecha:b.dataset.vdel,ventas:0,ingresos:0}));
 }
 function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,3} (.*)$/gm,'<b>$1</b>').replace(/^[-*] /gm,'• ')}
+const RED={meta:'Meta',google:'Google Ads',tiktok:'TikTok'};
+const PLAT={facebook:'Facebook',instagram:'Instagram',audience_network:'Audience Network',messenger:'Messenger',threads:'Threads',google:'Google Ads',tiktok:'TikTok'};
+const POS={feed:'Feed',instagram_stories:'Stories',facebook_stories:'Stories',story:'Stories',instagram_reels:'Reels',facebook_reels:'Reels',reels:'Reels',instagram_explore:'Explore',marketplace:'Marketplace',video_feeds:'Video',instream_video:'In-stream',search:'Search',messenger_inbox:'Inbox',an_classic:'Audience Network',rewarded_video:'Rewarded video'};
+const bonito=x=>String(x||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+function resultadosHtml(C,montos,cur,objK,prevTxt){
+  const x=C.total,y=C.anterior||{},OB=T('objetivos');
+  const tipos=Object.entries(x.resultados||{}).filter(([k,v])=>v>0&&OB[k]&&k!=='alcance').sort((p,q)=>(p[0]===objK?-1:q[0]===objK?1:q[1]-p[1]));
+  if(!tipos.length&&!x.valor_compras)return '';
+  const it=tipos.map(([k,v])=>{const c=x.costo_tipo&&x.costo_tipo[k],pv=y.resultados&&y.resultados[k];
+    return `<div class="${k===objK?'on':''}"><span class="lab">${esc(OB[k][1][0].toUpperCase()+OB[k][1].slice(1))}</span><b>${num(v)}</b>${montos&&c!=null?`<small>${T('cadaUno',{c:money(c,cur)})}</small>`:''}${delta(v,pv,false,prevTxt)}</div>`}).join('');
+  const roas=montos&&x.valor_compras?`<div><span class="lab">${T('valorCompras')}</span><b>${money(x.valor_compras,cur)}</b>${delta(x.valor_compras,y.valor_compras,false,prevTxt)}</div>${x.roas?`<div><span class="lab">${T('roas')}</span><b>${num(x.roas,2)}×</b><small>${T('roasH')}</small></div>`:''}`:'';
+  return `<div class="card" style="margin-bottom:18px"><div class="ch"><h2>${T('todosRes')}</h2></div><p class="lab" style="margin:-6px 0 14px">${T('todosResS')}</p><div class="ads res">${it}${roas}</div></div>`;
+}
+function barras(lista,val,fmt,nom){const max=Math.max(1,...lista.map(val));return lista.map(f=>`<div class="hb"><span>${esc(nom(f))}</span><i><b style="width:${(val(f)/max*100).toFixed(1)}%"></b></i><em>${fmt(f)}</em></div>`).join('')}
+function dondeHtml(C){
+  const tp=C.total.principal&&C.total.principal.tipo;const v=f=>(tp&&f.resultados&&f.resultados[tp])||0;
+  const usaR=!!(C.total.principal&&C.total.principal.n>0&&T('objetivos')[tp]);const val=f=>usaR?v(f):(f.impresiones||0);
+  const fmt=f=>usaR?num(v(f)):num(f.impresiones);
+  const pl=(C.plataformas||[]).filter(f=>f.impresiones>0);
+  const ub=(C.ubicaciones||[]).filter(f=>f.impresiones>0).sort((a,b)=>val(b)-val(a)).slice(0,6);
+  const eg={};for(const f of C.edad_genero||[]){const [ed,g]=String(f.clave).split('|');const e=(eg[ed]||={ed,m:0,f:0,u:0});const n=val(f);if(g==='male')e.m+=n;else if(g==='female')e.f+=n;else e.u+=n}
+  const eds=Object.values(eg).filter(e=>e.m+e.f+e.u>0&&e.ed!=='?'&&e.ed!=='Unknown').sort((a,b)=>a.ed.localeCompare(b.ed));
+  if(!pl.length&&!ub.length&&!eds.length)return '';
+  const mx=Math.max(1,...eds.map(e=>Math.max(e.m,e.f)));
+  const edHtml=eds.map(e=>`<div class="eg"><span>${esc(e.ed)}</span><i><b class="f" style="width:${(e.f/mx*100).toFixed(1)}%"></b></i><i><b class="m" style="width:${(e.m/mx*100).toFixed(1)}%"></b></i><em>${num(e.f+e.m+e.u)}</em></div>`).join('');
+  const tit=usaR?T('objetivos')[tp][1]:T('impr').toLowerCase();
+  return `<div class="card" style="margin-bottom:18px"><div class="ch"><h2>${T('dondeT')}</h2><span class="lab">${esc(tit[0].toUpperCase()+tit.slice(1))}</span></div><div class="donde">
+   ${pl.length?`<div><h3>${T('platT')}</h3>${barras(pl,val,fmt,f=>PLAT[f.clave]||RED[f.clave]||bonito(f.clave))}</div>`:''}
+   ${ub.length?`<div><h3>${T('ubicT')}</h3>${barras(ub,val,fmt,f=>{const [p,q]=String(f.clave).split('|');return (PLAT[p]||bonito(p))+' · '+(POS[q]||bonito(q))})}</div>`:''}
+   ${eds.length?`<div><h3>${T('edadT')}</h3><div class="leg2"><span><i class="sw f"></i>${T('mujeres')}</span><span><i class="sw m"></i>${T('hombres')}</span></div>${edHtml}</div>`:''}
+  </div></div>`;
+}
 function reportesHtml(d){const R=d.reportes;if(!R||!R.length)return '';
   const sem=R.find(x=>x.tipo==='semanal'&&x.texto);
   const lista=R.filter(x=>x.pdf||x.tipo==='mensual').slice(0,12);
@@ -576,6 +631,19 @@ function demoVentas(b){S.demoV=(S.demoV||[]).filter(x=>x.fecha!==b.fecha);if(b.v
 function demoReportes(p){const h=new Date(),a=new Date(h.getFullYear(),h.getMonth(),h.getDate()-7),pm=new Date(h.getFullYear(),h.getMonth()-1,1),pp=`${pm.getFullYear()}-${String(pm.getMonth()+1).padStart(2,'0')}`;
   const txt={es:'**Muy buena semana.** Llegaron 486 mensajes, 9% más que la semana anterior, y cada uno costó Gs. 6.800.\n\n- Desayunos sigue siendo la campaña que mejor funciona.\n- El anuncio de Tortas fue rechazado por el texto: ya lo estamos corrigiendo.\n- Recomendación: cargar las ventas de la semana para medir el costo real por venta.',en:'**Great week.** You got 486 messages, 9% more than the week before, at Gs. 6,800 each.\n\n- Desayunos is still the best campaign.\n- The Tortas ad was rejected for its text: we are fixing it.\n- Tip: add this week\'s sales to measure the real cost per sale.',pt:'**Ótima semana.** Chegaram 486 mensagens, 9% a mais que na semana anterior, a Gs. 6.800 cada.\n\n- Desayunos continua sendo a melhor campanha.\n- O anúncio de Tortas foi reprovado pelo texto: já estamos corrigindo.\n- Dica: informe as vendas da semana para medir o custo real por venda.'}[S.lang];
   return [{id:'s1',tipo:'semanal',periodo:'',desde:ymd(a),hasta:ymd(h),texto:txt,pdf:false},{id:'m1',tipo:'mensual',periodo:pp,desde:pp+'-01',hasta:ymd(new Date(pm.getFullYear(),pm.getMonth()+1,0)),pdf:true}]}
+function demoFull(r){const d=demo(r);if(d.desde)return d;
+  const t=d.total,a=d.anterior,R=t.resultados,K=t.clics,G=t.gasto,V=Math.round(K*.6);
+  const met=(g,imp,alc,cl,res,pr)=>{const en=Math.round(cl*.62);const n=res[pr]||0;return {gasto:g,impresiones:imp,alcance:alc,frecuencia:alc?Math.round(imp/alc*100)/100:null,clics:cl,clics_enlace:en,ctr:imp?Math.round(cl/imp*1e4)/100:null,ctr_enlace:imp?Math.round(en/imp*1e4)/100:null,cpm:imp?g/imp*1000:null,cpc:cl?g/cl:null,cpc_enlace:en?g/en:null,valor_compras:0,roas:null,resultados:res,costo_tipo:Object.fromEntries(Object.entries(res).map(([k,v])=>[k,v?g*(k===pr?.86:.14)/v:null])),principal:{tipo:pr,n,costo:n?g*.86/n:null},acciones:{}}};
+  const tot=met(G,t.impresiones,t.alcance,K,{mensajes:R,visitas:V,interacciones:Math.round(K*1.9),thruplay:Math.round(K*.8)},'mensajes');
+  const ant=met(a.gasto,a.impresiones,a.alcance,a.clics,{mensajes:a.resultados,visitas:Math.round(a.clics*.55),interacciones:Math.round(a.clics*1.7),thruplay:Math.round(a.clics*.7)},'mensajes');
+  const parte=(f,clave)=>({...met(G*f,t.impresiones*f,Math.round(t.alcance*f),Math.round(K*f),{mensajes:Math.round(R*f)},'mensajes'),clave});
+  const camps=(d.campanas||[]).map((c,i)=>({...met(c.gasto,c.impresiones,Math.round(c.impresiones/[2.1,1.9,1.7,2.4][i]),c.clics,i===3?{thruplay:Math.round(c.clics*2.1)}:{mensajes:c.resultados},i===3?'thruplay':'mensajes'),id:'c'+i,nombre:c.nombre,red:'meta',tipo:i===3?'thruplay':'mensajes'}));
+  d.completo={redes:['meta'],desde:d.periodo+'-01',hasta:d.diario[d.diario.length-1].fecha,total:tot,anterior:ant,campanas:camps,
+    plataformas:[parte(.62,'instagram'),parte(.35,'facebook'),parte(.03,'audience_network')],
+    ubicaciones:[parte(.31,'instagram|instagram_reels'),parte(.22,'instagram|feed'),parte(.19,'facebook|feed'),parte(.11,'instagram|instagram_stories'),parte(.09,'facebook|facebook_reels'),parte(.05,'facebook|marketplace')],
+    edad_genero:[['18-24',.08,.05],['25-34',.21,.13],['35-44',.18,.11],['45-54',.1,.07],['55-64',.04,.02],['65+',.01,.01]].flatMap(([e,f,m])=>[parte(f,e+'|female'),parte(m,e+'|male')]),
+    diario:d.diario.map(x=>({...met(x.gasto,x.clics*45,x.clics*21,x.clics,{mensajes:x.resultados},'mensajes'),clave:x.fecha}))};
+  return d}
 function demo(r){
   const h=new Date(),p=`${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}`,dia=Math.max(1,h.getDate());
   const gs=[440,450,455,460,462,465,470,468,472,478,481,485,488,490,492,495,497,500,502,505,507,510,512,515,517,520,522,525,527,530,532],rs=[38,41,44,47,45,52,55,50,56,58,57,60,61,59,63,64,62,66,67,65,69,70,68,71,72,70,74,75,73,76,77];
