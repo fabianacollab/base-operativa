@@ -761,6 +761,8 @@ window.BO={
       if(data&&data.error)throw new Error(data.error);
       let ventas=null;if(client_id){const v=await sb.from('portal_ventas').select('fecha,ventas,ingresos').eq('client_id',client_id).gte('fecha',desde).lte('fecha',hasta);if(!v.error)ventas=v.data||[]}
       return Object.assign(data,{ventas_portal:ventas})},
+    async reportes(client_id){const {data,error}=await sb.from('pauta_reportes').select('*').eq('client_id',client_id).order('creado',{ascending:false}).limit(12);return error?null:(data||[])},
+    async pdfUrl(ruta){const {data,error}=await sb.storage.from('reportes').createSignedUrl(ruta,600);if(error)throw err(error);return data.signedUrl},
     async sync(){const {data,error}=await sb.functions.invoke('pauta-sync',{body:{}});
       if(error){let m='';try{const j=await error.context.json();m=j&&j.error}catch(e){}
         throw new Error(m||(/Failed to send|FunctionsFetchError|FunctionsRelayError|404/i.test((error.name||'')+' '+(error.message||''))?'No se encontró el robot pauta-sync en Supabase (o tiene "Verify JWT" prendido).':(error.message||'El robot de Meta no respondió')))}
@@ -2087,11 +2089,11 @@ function vAdmin(){
    Lee las tablas pauta_* de Supabase (ver supabase/pauta/). El robot "pauta-sync" trae los
    números de Meta Ads (API oficial, solo lectura) cada hora. Mientras no haya cuentas
    conectadas, o si las tablas todavía no están instaladas, muestra DATOS DE EJEMPLO. */
-const PZ_OBJ={auto:'Automático',mensajes:'conversaciones',leads:'leads (formulario)',registros:'registros web',ventas:'compras',visitas:'visitas a la web',clics:'clics en el enlace',llamadas:'llamadas',turnos:'turnos',interacciones:'interacciones',thruplay:'ThruPlay (video)',reproducciones:'reproducciones de video',seguidores:'seguidores',alcance:'alcance',carrito:'agregados al carrito',pago:'pagos iniciados',contenido:'vistas de contenido'};
+const PZ_OBJ={auto:'Automático',mensajes:'conversaciones',leads:'leads (formulario)',registros:'registros web',ventas:'compras',visitas:'visitas a la web',clics:'clics en el enlace',llamadas:'llamadas',turnos:'turnos',interacciones:'interacciones',thruplay:'ThruPlay (video)',reproducciones:'reproducciones de video',seguidores:'seguidores',alcance:'alcance',carrito:'agregados al carrito',pago:'pagos iniciados',contenido:'vistas de contenido',conversiones:'conversiones (Google/TikTok)'};
 S.pz={state:'idle',cuentas:[],met:[],ventas:[],err:'',del:null,busy:false,sel:'mes',cDesde:'',cHasta:'',sinRango:false,presOk:null,ads:[],adf:'todos',adc:'',adAll:false};
 const pzPer=()=>TODAY().slice(0,7);
 // Nombre de cada tipo de resultado (singular, plural). Cada campaña cuenta el suyo, como en el Administrador de anuncios.
-const PZ_TIPO={mensajes:['conversación','conversaciones'],leads:['lead','leads'],registros:['registro','registros'],ventas:['compra','compras'],turnos:['turno','turnos'],llamadas:['llamada','llamadas'],visitas:['visita','visitas'],clics:['clic en el enlace','clics en el enlace'],interacciones:['interacción','interacciones'],thruplay:['ThruPlay','ThruPlays'],reproducciones:['reproducción','reproducciones'],seguidores:['seguidor','seguidores'],alcance:['persona alcanzada','personas alcanzadas'],carrito:['agregado al carrito','agregados al carrito'],pago:['pago iniciado','pagos iniciados'],contenido:['vista de contenido','vistas de contenido']};
+const PZ_TIPO={mensajes:['conversación','conversaciones'],leads:['lead','leads'],registros:['registro','registros'],ventas:['compra','compras'],turnos:['turno','turnos'],llamadas:['llamada','llamadas'],visitas:['visita','visitas'],clics:['clic en el enlace','clics en el enlace'],interacciones:['interacción','interacciones'],thruplay:['ThruPlay','ThruPlays'],reproducciones:['reproducción','reproducciones'],seguidores:['seguidor','seguidores'],alcance:['persona alcanzada','personas alcanzadas'],carrito:['agregado al carrito','agregados al carrito'],pago:['pago iniciado','pagos iniciados'],contenido:['vista de contenido','vistas de contenido'],conversiones:['conversión','conversiones']};
 const pzRes=(n,t)=>{const l=PZ_TIPO[t]||[t||'resultado',t||'resultados'];return pzNum(n)+' '+(Math.round(n)===1?l[0]:l[1])};
 const pzDesg=o=>Object.entries(o||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([t,v])=>pzRes(v,t)).join(' · ');
 /* ----- Períodos: hoy, semana, mes, trimestre, meses anteriores o fechas a elección ----- */
@@ -2215,7 +2217,7 @@ function pzData(m){
     // Objetivo "Automático": el tipo de resultado donde más se invirtió
     const obj=PZ_TIPO[c.objetivo]?c.objetivo:((Object.entries(byT).sort((a,b)=>b[1].gasto-a[1].gasto)[0]||[])[0]||(acc.tipo)||'mensajes');
     const main=byT[obj]||{res:0,gasto:0};const otros=Object.fromEntries(Object.entries(byT).filter(([t,o])=>t!==obj&&o.res>0).map(([t,o])=>[t,o.res]));const r=pzRango();const vs=S.pz.ventas.filter(x=>x.cuenta===c.id&&r.meses.includes(x.periodo));const v={ventas:vs.reduce((a,x)=>a+(+x.ventas||0),0),ingresos:vs.reduce((a,x)=>a+(+x.ingresos||0),0)};
-    return pzCalc({cid:c.cuenta_id,name:c.cliente,goal:(PZ_OBJ[obj]||obj)+(PZ_TIPO[c.objetivo]?'':' (auto)'),target:+c.meta||0,budget:+c.presupuesto||0,done:conTipo?main.res:+acc.resultados||0,spent:+acc.gasto||0,salesDone:+v.ventas||0,revenueDone:+v.ingresos||0,ficha:null,moneda:c.moneda,sync:c.ultimo_sync,error:c.ultimo_error,tipo:obj,otros,mainSpent:conTipo?main.gasto:null},m)});
+    return pzCalc({cid:c.cuenta_id,red:c.red||'meta',name:c.cliente,goal:(PZ_OBJ[obj]||obj)+(PZ_TIPO[c.objetivo]?'':' (auto)'),target:+c.meta||0,budget:+c.presupuesto||0,done:conTipo?main.res:+acc.resultados||0,spent:+acc.gasto||0,salesDone:+v.ventas||0,revenueDone:+v.ingresos||0,ficha:null,moneda:c.moneda,sync:c.ultimo_sync,error:c.ultimo_error,tipo:obj,otros,mainSpent:conTipo?main.gasto:null},m)});
   const camps=[];
   cs.forEach(c=>{const ms=S.pz.met.filter(x=>x.cuenta_id===c.cuenta_id&&x.nivel==='campana'&&+x.gasto>0);
     // costo promedio por tipo de resultado (no se mezclan visitas con registros)
@@ -2227,6 +2229,7 @@ function pzData(m){
   return {real,rows,camps:camps.slice(0,10),cur:(cs[0]&&cs[0].moneda)||'USD'};
 }
 /* ===== Pauta: informe completo de un cliente ===== */
+const PZ_RED={meta:'Meta Ads',google:'Google Ads',tiktok:'TikTok Ads'};
 const PZ_PLAT={facebook:'Facebook',instagram:'Instagram',audience_network:'Audience Network',messenger:'Messenger',threads:'Threads',whatsapp:'WhatsApp'};
 const PZ_GEN={male:'Hombres',female:'Mujeres',unknown:'Sin dato'};
 async function pzInforme(){
@@ -2234,6 +2237,7 @@ async function pzInforme(){
   const R=pzRango(),k=id+'|'+R.desde+'|'+R.hasta;if(S.pz.infK===k&&(S.pz.inf||S.pz.infBusy))return;
   S.pz.infK=k;S.pz.infBusy=true;S.pz.infErr='';
   try{S.pz.inf=await BO.pauta.informe(id,R.desde,R.hasta,c.client_id||c.cliente_id||null)}catch(e){S.pz.inf=null;S.pz.infErr=(e&&e.message)||'Error'}
+  try{S.pz.reps=c.client_id&&BO.pauta.reportes?await BO.pauta.reportes(c.client_id):null}catch(e){S.pz.reps=null}
   S.pz.infBusy=false;if(S.view==='pauta'&&S.pz.det===id)render();
 }
 function pzPdf(){document.body.classList.add('pz-print');const fin=()=>{document.body.classList.remove('pz-print');window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);setTimeout(()=>window.print(),50)}
@@ -2245,7 +2249,7 @@ function pzDetalle(){
   const opt=(k,l)=>`<option value="${k}" ${S.pz.sel===k?'selected':''}>${esc(l)}</option>`;
   const perSel=`<select class="in" id="pz-per" data-pz="1" aria-label="Período">${pzRangos().map(x=>opt(x.k,x.l)).join('')}<optgroup label="Meses anteriores">${pzMeses().map(x=>opt(x.k,x.l)).join('')}</optgroup>${opt('custom','Personalizado…')}</select>
     ${S.pz.sel==='custom'?`<input class="in" type="date" id="pz-desde" data-pz="1" value="${esc(R.desde)}" max="${TODAY()}" aria-label="Desde"><input class="in" type="date" id="pz-hasta" data-pz="1" value="${esc(R.hasta)}" max="${TODAY()}" aria-label="Hasta">`:''}`;
-  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>Meta Ads · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools">${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
+  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools">${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
   if(!I)return head+(S.pz.infErr?`<div class="pz-demo" role="alert"><b>No se pudo traer el informe.</b><span>${esc(S.pz.infErr)}</span></div>`:`<div class="pz-demo" role="note"><b>Cargando…</b><span>Trayendo los números de Meta (vía Windsor.ai). Tarda unos segundos.</span></div>`);
   const T=I.total||{},A=I.anterior||{},P=T.principal||{},PA=A.principal||{};
   const tn=(t,n)=>{const w=PZ_TIPO[t];return w?w[n===1?0:1]:t},cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
@@ -2256,8 +2260,8 @@ function pzDetalle(){
     ${kpi(mo(T.gasto),'Inversión',pzDelta(T.gasto,A.gasto))}
     ${kpi(P.tipo?pzNum(P.n):'—',P.tipo?esc(cap(tn(P.tipo,2))):'Resultados',pzDelta(P.n,PA.tipo===P.tipo?PA.n:null))}
     ${kpi(P.costo!=null?mo(P.costo,dc):'—','Costo por '+(P.tipo?esc(tn(P.tipo,1)):'resultado'),pzDelta(P.costo,PA.tipo===P.tipo?PA.costo:null,true))}
-    ${kpi(pzNum(T.alcance),'Alcance',pzDelta(T.alcance,A.alcance))}
-    ${kpi(pzNum(T.impresiones),'Impresiones',`frecuencia ${pzNum(T.frecuencia,2)}`)}
+    ${kpi(T.alcance!=null?pzNum(T.alcance):'—','Alcance',T.alcance!=null?pzDelta(T.alcance,A.alcance):'esta red no lo informa')}
+    ${kpi(pzNum(T.impresiones),'Impresiones',T.frecuencia!=null?`frecuencia ${pzNum(T.frecuencia,2)}`:'')}
     ${kpi(pzNum(T.ctr_enlace,2)+'%','CTR de enlace',pzDelta(T.ctr_enlace,A.ctr_enlace))}
   </div><div class="kpis pz-kpis">
     ${kpi(mo(T.cpm,dc),'CPM','costo cada mil impresiones')}
@@ -2295,7 +2299,9 @@ function pzDetalle(){
   if(tab==='plat')body=brk(I.plataformas||[],['Plataforma',k=>PZ_PLAT[k]||k]);
   if(tab==='ubic')body=brk(I.ubicaciones||[],['Ubicación',k=>{const [a,b]=k.split('|');return (PZ_PLAT[a]||a)+' · '+String(b||'').replace(/_/g,' ')}]);
   if(tab==='eg')body=brk(I.edad_genero||[],['Edad y género',k=>{const [a,g]=k.split('|');return a+' · '+(PZ_GEN[g]||g)}]);
-  return head+kp+resH+alH+ch+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de Meta vía Windsor.ai. Se actualizan una vez por día.</p>`;
+  const reps=(S.pz.reps||[]).filter(r=>r.cuenta_id===c.cuenta_id||!r.cuenta_id);
+  const repH=reps.length?`<section class="panel pz-sec pz-noprint"><div class="ph"><h3 class="sec-h">Informes automáticos</h3><span class="hint">Resumen semanal (lunes) e informe mensual en PDF (día 1). El cliente los ve en su portal.</span></div>${reps.map(r=>`<div class="pz-al"><div class="t">${esc(r.titulo||(r.tipo==='mensual'?'Informe mensual':'Resumen semanal'))} · ${pzFecha(r.desde)} al ${pzFecha(r.hasta)}<span>${r.archivo?`<button class="btn" data-act="pz-repdf" data-id="${esc(r.archivo)}">Bajar PDF</button>`:''}</span></div><div class="m" style="white-space:pre-wrap">${esc(r.texto||'')}</div></div>`).join('')}</section>`:'';
+  return head+kp+resH+alH+ch+repH+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de ${PZ_RED[c.red||'meta']} vía Windsor.ai. Se actualizan una vez por día.</p>`;
 }
 function vPauta(){
   if(S.pz.state==='idle')setTimeout(pzLoad,0);
@@ -2329,7 +2335,7 @@ function vPauta(){
   </div>
   <section class="panel pz-sec" aria-labelledby="pz-t1"><div class="ph"><h3 id="pz-t1" class="sec-h">${act?'Clientes: meta, cierre estimado y salud':m.modo==='mes'?'Clientes: cómo cerró el mes':'Clientes en el período'}</h3><span class="hint">Los que necesitan atención, arriba</span></div>
   <div class="tbl"><table><thead><tr><th>Cliente</th>${m.modo==='rango'?'<th>Objetivo</th><th>Resultados</th><th>Costo por resultado</th><th>Inversión</th>':`<th>Meta del mes</th><th>Avance</th><th>${act?'Cierre estimado':'Resultado'}</th><th>${act?'Ritmo de gasto':'Gasto vs. presupuesto'}</th>`}<th>Ventas reales</th><th class="n">Retorno</th><th class="n">Ficha IA</th><th class="n">Salud</th></tr></thead><tbody>
-  ${rows.map(r=>{const p=r.target?Math.min(100,Math.round(r.done/r.target*100)):0;const rm=(n,d)=>pzMoney(n,r.moneda||cur,d);return `<tr><td class="cn">${r.cid?`<button class="pz-link" data-act="pz-det" data-id="${esc(r.cid)}">${esc(r.name)}</button><div class="hint">Meta Ads · ver todo</div>`:`${esc(r.name)}<div class="hint">Meta Ads</div>`}</td>
+  ${rows.map(r=>{const p=r.target?Math.min(100,Math.round(r.done/r.target*100)):0;const rm=(n,d)=>pzMoney(n,r.moneda||cur,d);return `<tr><td class="cn">${r.cid?`<button class="pz-link" data-act="pz-det" data-id="${esc(r.cid)}">${esc(r.name)}</button><div class="hint">${PZ_RED[r.red]||'Meta Ads'} · ver todo</div>`:`${esc(r.name)}<div class="hint">${PZ_RED[r.red]||'Meta Ads'}</div>`}</td>
     ${m.modo==='rango'?`<td>${esc(r.goal)}</td><td><b>${r.tipo?pzRes(r.done,r.tipo):pzNum(r.done)}</b>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}</td><td>${r.cpr?rm(r.cpr,(r.moneda||cur)==='PYG'?0:2):'—'}</td><td>${rm(r.spent)}</td>`:`<td>${r.target?pzNum(r.target)+' ':''}${esc(r.goal)}</td>
     <td><span class="hint">${pzNum(r.done)}${r.target?' / '+pzNum(r.target):''}</span>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}<div class="pz-bar"><i class="${p>=Math.round(m.frac*100)?'':'warn'}" style="width:${p}%"></i></div></td>
     <td><b>${pzNum(r.forecast)}</b><div class="pz-s ${r.fc[0]}">${r.fc[1]}</div></td>
@@ -2393,13 +2399,13 @@ function pzSetup(){
   const used=new Set(S.pz.cuentas.map(c=>c.client_id));
   return `<section class="panel pz-sec" aria-labelledby="pz-t4"><div class="ph"><h3 id="pz-t4" class="sec-h">Cuentas de Meta conectadas</h3><span class="hint">Meta y presupuesto mensuales · ventas de ${fmonth(per)}</span></div>
   <div class="tbl"><table class="pz-cfg"><thead><tr><th>Cliente</th><th>Cuenta publicitaria</th><th>Objetivo</th><th>Meta del mes</th><th>Presupuesto del mes${curLbl}</th><th>Ventas de ${esc(fmonth(per).split(' ')[0].toLowerCase())}</th><th>Ingresos${curLbl}</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${S.pz.cuentas.map(c=>{const v=S.pz.ventas.find(x=>x.cuenta===c.id&&x.periodo===per)||{};return `<tr><td class="cn">${esc(c.cliente)}</td><td><span class="hint">${esc(c.cuenta_id)}</span></td>
+  ${S.pz.cuentas.map(c=>{const v=S.pz.ventas.find(x=>x.cuenta===c.id&&x.periodo===per)||{};return `<tr><td class="cn">${esc(c.cliente)}</td><td><span class="hint">${PZ_RED[c.red||'meta']} · ${esc(c.cuenta_id)}</span></td>
     <td>${objSel('pz-obj-'+c.id,c.objetivo)}</td><td>${num('pz-meta-'+c.id,c.meta,'Meta del mes')}</td><td>${amt('pz-pres-'+c.id,c.presupuesto,'Presupuesto del mes','2.500.000',c.moneda)}</td>
     <td>${num('pz-ven-'+c.id,v.ventas,'Ventas reales del mes')}</td><td>${amt('pz-ing-'+c.id,v.ingresos,'Ingresos del mes','',c.moneda)}</td>
     <td>${c.ultimo_error?`<span class="pz-s bad">Error</span><div class="hint pz-err">${esc(c.ultimo_error)}</div>`:`<span class="pz-s ${c.ultimo_sync?'ok':'warn'}">${c.ultimo_sync?'Conectada':'Esperando datos'}</span><div class="hint">${pzAgo(c.ultimo_sync)}</div>`}</td>
     <td style="white-space:nowrap"><button class="btn" data-act="pz-save" data-id="${c.id}">Guardar</button> <button class="btn" data-act="pz-del" data-id="${c.id}">${S.pz.del===c.id?'¿Seguro? Quitar':'Quitar'}</button></td></tr>`}).join('')}
   <tr><td><select class="in" id="pz-new-cli" aria-label="Cliente"><option value="">Elegí un cliente…</option>${S.clients.filter(c=>c.active!==false&&!used.has(c.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
-    <td><input class="in pz-in" id="pz-new-act" placeholder="act_123456789" aria-label="Cuenta publicitaria"></td><td>${objSel('pz-new-obj','auto')}</td><td>${num('pz-new-meta',null,'Meta del mes','500')}</td><td>${amt('pz-new-pres',null,'Presupuesto del mes','2.500.000')}</td><td></td><td></td><td></td>
+    <td><select class="in" id="pz-new-red" aria-label="Red" style="margin-bottom:4px"><option value="meta">Meta Ads</option><option value="google">Google Ads</option><option value="tiktok">TikTok Ads</option></select><input class="in pz-in" id="pz-new-act" placeholder="act_123456789" aria-label="Cuenta publicitaria"></td><td>${objSel('pz-new-obj','auto')}</td><td>${num('pz-new-meta',null,'Meta del mes','500')}</td><td>${amt('pz-new-pres',null,'Presupuesto del mes','2.500.000')}</td><td></td><td></td><td></td>
     <td><button class="btn pri" data-act="pz-add">${I.plus}Conectar</button></td></tr>
   </tbody></table></div>
   <p class="hint" style="padding:0 16px 14px;margin:0">El número de cuenta está en el Administrador de anuncios de Meta, arriba a la izquierda. Presupuesto e ingresos van en la moneda de la cuenta, con el monto completo (Gs. 2.500.000, no 2.500). Ventas e ingresos los informa el cliente cada mes: elegí arriba un mes anterior para cargar los suyos.</p></section>`;
@@ -2413,8 +2419,10 @@ async function pzAct(a,id){
     if(a==='pz-add'||a==='pz-save'){const k=a+(id||'');const n=bajo(a==='pz-add'?'pz-new-pres':'pz-pres-'+id,a==='pz-add'?'PYG':(S.pz.cuentas.find(c=>c.id===id)||{}).moneda);
       if(n&&S.pz.presOk!==k){S.pz.presOk=k;toast(`El presupuesto quedó en Gs. ${pzNum(n)}. Si son ${pzNum(n)} mil, escribí ${pzNum(n*1000)}. Si está bien, tocá de nuevo para guardar.`,1);return}}
     if(a==='pz-add'){const cid=v('pz-new-cli');const act=v('pz-new-act').replace(/\s/g,'');const cl=S.clients.find(c=>c.id===cid);
-      if(!cl){toast('Elegí un cliente.',1);return}if(!/^(act_)?\d{5,}$/.test(act)){toast('Revisá el número de cuenta: son solo números, con o sin "act_" adelante.',1);return}
-      await BO.pauta.saveCuenta({client_id:cid,cliente:cl.name,cuenta_id:act.startsWith('act_')?act:'act_'+act,objetivo:v('pz-new-obj'),meta:n('pz-new-meta'),presupuesto:m$('pz-new-pres')});
+      const red=v('pz-new-red')||'meta';
+      if(!cl){toast('Elegí un cliente.',1);return}if(red==='meta'&&!/^(act_)?\d{5,}$/.test(act)){toast('Revisá el número de cuenta: son solo números, con o sin "act_" adelante.',1);return}
+      if(red!=='meta'&&!/^[\d-]{5,}$/.test(act)){toast('Revisá el número de cuenta: el ID de la cuenta, tal como aparece en Windsor.ai.',1);return}
+      await BO.pauta.saveCuenta({client_id:cid,cliente:cl.name,red,cuenta_id:red==='meta'?(act.startsWith('act_')?act:'act_'+act):act,objetivo:red==='meta'?v('pz-new-obj'):'conversiones',meta:n('pz-new-meta'),presupuesto:m$('pz-new-pres')});
       toast('Cuenta conectada. Los datos llegan en la próxima actualización.')}
     if(a==='pz-save'){const c0=S.pz.cuentas.find(c=>c.id===id)||{};const obj=v('pz-obj-'+id);const cambio=obj&&obj!==c0.objetivo;
       const row={id,objetivo:obj,meta:n('pz-meta-'+id),presupuesto:m$('pz-pres-'+id)};
@@ -2746,6 +2754,7 @@ document.addEventListener('click',e=>{
     case 'pz-det':S.pz.det=id;S.pz.inf=null;pzInforme();render();window.scrollTo(0,0);break;
     case 'pz-back':S.pz.det=null;render();break;
     case 'pz-pdf':pzPdf();break;
+    case 'pz-repdf':BO.pauta.pdfUrl(id).then(u=>window.open(u,'_blank','noopener')).catch(e=>toast((e&&e.message)||'No se pudo abrir el PDF',1));break;
     case 'pz-dtab':S.pz.dtab=id;render();break;
     case 'po-crear':case 'po-clave':case 'po-pausa':case 'po-borrar':case 'po-perm':case 'po-nota':case 'po-copiar':case 'po-cerrar':case 'po-ver':poAct(a,id,el);break;
     case 'logout':e.preventDefault();BO.logout();break;

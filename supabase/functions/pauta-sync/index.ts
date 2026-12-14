@@ -7,9 +7,15 @@
 // Secretos que hay que cargar en Supabase > Edge Functions > Secrets:
 //   META_TOKEN      clave del "usuario del sistema" de Meta con permiso ads_read
 //   PAUTA_CRON_KEY  una clave larga inventada, la misma que va en 02_programar.sql
+// Opcionales (07_alertas_reportes.sql):
+//   RESEND_API_KEY  para mandar las alertas por mail (resend.com)
+//   ALERTAS_EMAIL   a quién (uno o varios mails separados por coma)
+//   ALERTAS_FROM    remitente, ej. "Base Pauta <alertas@collabpy.com>" (sin dominio verificado: onboarding@resend.dev)
+//   ANTHROPIC_API_KEY  para que Collab IA escriba el resumen semanal y el del informe mensual
 // SUPABASE_URL y la clave de servidor (SUPABASE_SECRET_KEYS o SUPABASE_SERVICE_ROLE_KEY) ya los pone Supabase solo.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const GRAPH = "https://graph.facebook.com/v26.0";
 
@@ -33,6 +39,7 @@ const ACCIONES: Record<string, string[]> = {
   carrito: ["omni_add_to_cart", "add_to_cart"],
   pago: ["omni_initiated_checkout", "initiate_checkout"],
   contenido: ["omni_view_content", "view_content"],
+  conversiones: ["conversiones"], // Google Ads y TikTok (conversiones que define cada cuenta)
 };
 // Evento del píxel que optimiza el conjunto (promoted_object.custom_event_type) -> tipo de resultado.
 const POR_EVENTO: Record<string, string> = {
@@ -108,7 +115,7 @@ function explicar(e: { message?: string; code?: number; error_subcode?: number; 
 
 // ---------- Windsor.ai ----------
 // Devuelve filas con la misma forma que la API de Meta (spend, impressions, actions…) para no cambiar el resto.
-const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat())).filter((t) => !["_reach", "video_thruplay"].includes(t));
+const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat())).filter((t) => !["_reach", "video_thruplay", "conversiones"].includes(t));
 const wField = (t: string) => "actions_" + t.replace(/\./g, "_");
 // Los desgloses (plataforma, ubicación, edad, género) no aceptan los campos "omni": ahí se piden los equivalentes sin omni.
 const DESGLOSES = ["publisher_platform", "platform_position", "age", "gender", "impression_device", "region", "country"];
@@ -143,6 +150,61 @@ async function windsor(key: string, cuenta: string, dims: string[], desde: strin
       ],
     };
   });
+}
+
+// Google Ads y TikTok por Windsor.ai: gasto, impresiones, clics y conversiones por día y campaña.
+const CONECTOR: Record<string, string> = { google: "google_ads", tiktok: "tiktok" };
+async function windsorRed(red: string, key: string, cuenta: string, desde: string, hasta: string): Promise<Fila[]> {
+  const pedir = async (conv: string[]) => {
+    const fields = ["account_id", "date", "campaign_id", "campaign", "spend", "impressions", "clicks", ...conv];
+    const q = new URLSearchParams({ api_key: key, date_from: desde, date_to: hasta, fields: fields.join(","), select_accounts: cuenta });
+    const r = await fetch(`https://connectors.windsor.ai/${CONECTOR[red]}?${q}`);
+    const txt = await r.text();
+    let j: { data?: Fila[]; error?: unknown; message?: string } = {};
+    try { j = JSON.parse(txt); } catch { /* no es JSON */ }
+    if (!r.ok || !Array.isArray(j.data)) throw new Error(`Windsor.ai (${red}): ${String((j as Fila).error || j.message || txt || r.status).slice(0, 200)}`);
+    return j.data;
+  };
+  // Cada conector nombra distinto las conversiones: se prueba con varios nombres y, si ninguno existe, sin conversiones.
+  let data: Fila[] | null = null, ultimo: Error | null = null;
+  for (const conv of [["conversions"], ["conversion"], []]) {
+    try { data = await pedir(conv); break; } catch (e) { ultimo = e as Error; }
+  }
+  if (!data) throw ultimo!;
+  return data.map((x) => {
+    const imp = Number(x.impressions) || 0, cl = Number(x.clicks) || 0, cv = Number(x.conversions ?? x.conversion) || 0;
+    return { ...x, campaign_name: x.campaign, date_start: x.date ? String(x.date).slice(0, 10) : undefined, ctr: imp ? (cl / imp) * 100 : null,
+      actions: cv > 0 ? [{ action_type: "conversiones", value: String(cv) }] : [] };
+  });
+}
+
+// Informe de Google Ads / TikTok con la misma forma que el de Meta (menos desgloses: alcance, edad, ubicaciones).
+async function informeRed(c: Fila, wkey: string, desde: string, hasta: string, hoy: string) {
+  if (desde > hasta) [desde, hasta] = [hasta, desde];
+  if (hasta > hoy) hasta = hoy;
+  const dias = Math.round((Date.parse(hasta) - Date.parse(desde)) / 864e5) + 1;
+  const dIso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const pHasta = dIso(Date.parse(desde) - 864e5), pDesde = dIso(Date.parse(desde) - dias * 864e5);
+  const [act, prev] = await Promise.all([windsorRed(c.red, wkey, String(c.cuenta_id), desde, hasta), windsorRed(c.red, wkey, String(c.cuenta_id), pDesde, pHasta)]);
+  const met = (fs: Fila[]) => {
+    const g = fs.reduce((x, f) => x + (Number(f.spend) || 0), 0), im = fs.reduce((x, f) => x + (Number(f.impressions) || 0), 0), cl = fs.reduce((x, f) => x + (Number(f.clicks) || 0), 0);
+    const n = fs.reduce((x, f) => x + resultados(f.actions as never, ["conversiones"]), 0);
+    return { gasto: g, impresiones: im, alcance: null, frecuencia: null, clics: cl, clics_enlace: cl, ctr: im ? cl / im * 100 : null, ctr_enlace: im ? cl / im * 100 : null,
+      cpm: im ? g / im * 1000 : null, cpc: cl ? g / cl : null, cpc_enlace: cl ? g / cl : null, valor_compras: 0, roas: null,
+      resultados: n ? { conversiones: n } : {}, costo_tipo: n ? { conversiones: g / n } : {}, principal: { tipo: "conversiones", n, costo: n ? g / n : null }, acciones: { conversiones: n } };
+  };
+  const grupo = (fs: Fila[], k: (f: Fila) => string) => { const m: Record<string, Fila[]> = {}; for (const f of fs) (m[k(f)] ||= []).push(f); return m; };
+  const pc = grupo(prev, (f) => String(f.campaign_id || ""));
+  return {
+    red: c.red, cuenta_id: c.cuenta_id, cliente: c.cliente, moneda: c.moneda, desde, hasta, dias, anterior_periodo: { desde: pDesde, hasta: pHasta },
+    total: met(act), anterior: met(prev),
+    campanas: Object.entries(grupo(act, (f) => String(f.campaign_id || ""))).filter(([id]) => id).map(([id, fs]) => {
+      const pm = pc[id] ? met(pc[id]) : null;
+      return { id, nombre: fs[0].campaign, objetivo: null, tipo: "conversiones", ...met(fs), anterior: pm ? { gasto: pm.gasto, ctr: pm.ctr, ctr_enlace: pm.ctr_enlace, frecuencia: null, principal: pm.principal } : null };
+    }).sort((a, b) => b.gasto - a.gasto),
+    conjuntos: [], anuncios: [], plataformas: [], ubicaciones: [], edad_genero: [],
+    diario: Object.entries(grupo(act, (f) => String(f.date_start || ""))).filter(([d]) => d).map(([clave, fs]) => ({ clave, ...met(fs) })).sort((a, b) => a.clave.localeCompare(b.clave)),
+  };
 }
 
 // Motivo de rechazo de Meta ({"global": {"Política": "texto"}, "placement_specific": {...}}) en texto legible.
@@ -251,6 +313,7 @@ function metricas(filas: Fila[], tipoDe: (f: Fila) => string, fijo: string, alca
   };
 }
 async function informeCompleto(c: Fila, wkey: string, desde: string, hasta: string, hoy: string) {
+  if ((c.red || "meta") !== "meta") return await informeRed(c, wkey, desde, hasta, hoy);
   const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
   if (!ok(desde) || !ok(hasta)) throw new Error("Fechas inválidas");
   if (desde > hasta) [desde, hasta] = [hasta, desde];
@@ -358,8 +421,10 @@ Deno.serve(async (req) => {
     if (!(await permiso(admin, u.user.id))) return json({ error: "Tu usuario no tiene permiso de Pauta (Dirección o rol Pauta)." }, 403);
   }
 
-  const { data: cuentas, error } = await admin.from("pauta_cuentas").select("*").eq("activo", true).eq("red", "meta");
+  const { data: todas, error } = await admin.from("pauta_cuentas").select("*").eq("activo", true);
   if (error) return json({ error: error.message }, 500);
+  const cuentas = (todas || []).filter((c) => (c.red || "meta") === "meta");
+  const otras = (todas || []).filter((c) => c.red && c.red !== "meta" && CONECTOR[c.red]);
 
   // Fechas en hora de Paraguay (UTC-3, sin horario de verano).
   const py = new Date(Date.now() - 3 * 3600e3);
@@ -375,11 +440,19 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* sin cuerpo */ }
   if (body.informe) {
     const inf = body.informe as { cuenta_id?: string; desde?: string; hasta?: string };
-    const c = (cuentas || []).find((x) => x.cuenta_id === inf.cuenta_id || x.id === inf.cuenta_id);
+    const c = (todas || []).find((x) => x.cuenta_id === inf.cuenta_id || x.id === inf.cuenta_id);
     if (!c) return json({ error: "Cuenta no encontrada o pausada" }, 404);
     if (!wkey) return json({ error: "El informe completo necesita Windsor.ai (secreto WINDSOR_API_KEY)." }, 400);
     try { return json(await informeCompleto(c, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS)); }
     catch (e) { return json({ error: (e as Error).message }, 502); }
+  }
+  // Tareas programadas (07_alertas_reportes.sql)
+  if (body.tarea === "semanal" || body.tarea === "mensual" || body.tarea === "alertas") {
+    try {
+      if (body.tarea === "alertas") return json(await alertas(admin, todas || [], hoyS));
+      if (!wkey) return json({ error: "Los informes necesitan Windsor.ai (secreto WINDSOR_API_KEY)." }, 400);
+      return json(body.tarea === "semanal" ? await tareaSemanal(admin, todas || [], wkey, hoyS) : await tareaMensual(admin, todas || [], wkey, hoyS));
+    } catch (e) { return json({ error: (e as Error).message }, 500); }
   }
   const rg = body.rango as { desde?: string; hasta?: string } | undefined;
   if (rg && /^\d{4}-\d{2}-\d{2}$/.test(rg.desde || "") && /^\d{4}-\d{2}-\d{2}$/.test(rg.hasta || "")) {
@@ -538,5 +611,249 @@ Deno.serve(async (req) => {
       informe.push({ cliente: c.cliente, ok: false, error: msg });
     }
   }
-  return json({ periodo, cuentas: informe });
+  // Google Ads y TikTok (vía Windsor.ai): totales por mes y por día, resultado = conversiones.
+  for (const c of otras) {
+    if (!wkey) { informe.push({ cliente: c.cliente, ok: false, error: "Google y TikTok necesitan Windsor.ai" }); continue; }
+    const completo = c.historial !== true, desde = completo ? inicioMes(12) : inicioMes(1), ahora = new Date().toISOString();
+    try {
+      const filas = await windsorRed(c.red, wkey, String(c.cuenta_id), desde, hoyS);
+      const n = (x: Fila) => resultados(x.actions as never, ["conversiones"]);
+      const mes: Record<string, Fila> = {}, dia: Record<string, Fila> = {}, diaTot: Record<string, Fila> = {};
+      const sumar = (m: Record<string, Fila>, k: string, base: Fila, x: Fila) => {
+        const t = (m[k] ||= { ...base, gasto: 0, impresiones: 0, clics: 0, resultados: 0 }) as Record<string, number>;
+        t.gasto += Number(x.spend) || 0; t.impresiones += Number(x.impressions) || 0; t.clics += Number(x.clicks) || 0; t.resultados += n(x);
+      };
+      for (const x of filas) {
+        const f = String(x.date_start || ""), per = f.slice(0, 7), id = String(x.campaign_id || "");
+        if (!f) continue;
+        sumar(mes, `cuenta|${per}|${c.cuenta_id}`, { cuenta_id: c.cuenta_id, periodo: per, nivel: "cuenta", item_id: String(c.cuenta_id), nombre: c.cliente, tipo: "conversiones", actualizado: ahora }, x);
+        if (id) sumar(mes, `campana|${per}|${id}`, { cuenta_id: c.cuenta_id, periodo: per, nivel: "campana", item_id: id, nombre: String(x.campaign || ""), tipo: "conversiones", actualizado: ahora }, x);
+        if (id) sumar(dia, `${f}|${id}`, { cuenta_id: c.cuenta_id, fecha: f, item_id: id, nombre: String(x.campaign || ""), tipo: "conversiones", actualizado: ahora }, x);
+        sumar(diaTot, f, { cuenta_id: c.cuenta_id, fecha: f, actualizado: ahora }, x);
+      }
+      const m = Object.values(mes).map((x) => ({ ...x, ctr: Number(x.impresiones) ? Number(x.clics) / Number(x.impresiones) * 100 : null }));
+      if (!m.some((x) => x.nivel === "cuenta" && x.periodo === periodo)) m.push({ cuenta_id: c.cuenta_id, periodo, nivel: "cuenta", item_id: String(c.cuenta_id), nombre: c.cliente, gasto: 0, impresiones: 0, clics: 0, resultados: 0, tipo: "conversiones", actualizado: ahora });
+      await lotes("pauta_metricas", m);
+      await lotes("pauta_dia", Object.values(dia));
+      try { await lotes("pauta_diario", Object.values(diaTot)); } catch { /* opcional */ }
+      await admin.from("pauta_cuentas").update({ ultimo_sync: ahora, ultimo_error: null, ...(completo ? { historial: true } : {}) }).eq("id", c.id);
+      informe.push({ cliente: c.cliente, red: c.red, ok: true, filas: filas.length });
+    } catch (e) {
+      const msg = (e as Error).message.slice(0, 300);
+      await admin.from("pauta_cuentas").update({ ultimo_error: msg }).eq("id", c.id);
+      informe.push({ cliente: c.cliente, red: c.red, ok: false, error: msg });
+    }
+  }
+
+  // Alertas por mail (si están configuradas). Si fallan, no frenan la actualización.
+  let avisos: Fila | null = null;
+  try { avisos = await alertas(admin, todas || [], hoyS); } catch (e) { avisos = { error: (e as Error).message }; }
+  return json({ periodo, cuentas: informe, alertas: avisos });
 });
+
+// ===================== Alertas, informes y Collab IA =====================
+const esc = (t: unknown) => String(t ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
+const dinero = (n: unknown, cur: unknown) => cur === "PYG" ? "Gs. " + Math.round(Number(n) || 0).toLocaleString("es-PY") : "US$ " + (Number(n) || 0).toLocaleString("es-PY", { maximumFractionDigits: 2 });
+const NOMBRE: Record<string, [string, string]> = {
+  mensajes: ["conversación", "conversaciones"], leads: ["lead", "leads"], registros: ["registro", "registros"], ventas: ["compra", "compras"],
+  turnos: ["turno", "turnos"], llamadas: ["llamada", "llamadas"], visitas: ["visita", "visitas"], clics: ["clic", "clics"],
+  interacciones: ["interacción", "interacciones"], thruplay: ["ThruPlay", "ThruPlays"], reproducciones: ["reproducción", "reproducciones"],
+  seguidores: ["seguidor", "seguidores"], alcance: ["persona alcanzada", "personas alcanzadas"], carrito: ["agregado al carrito", "agregados al carrito"],
+  pago: ["pago iniciado", "pagos iniciados"], contenido: ["vista de contenido", "vistas de contenido"], conversiones: ["conversión", "conversiones"],
+};
+const nom = (t: string, n = 2) => (NOMBRE[t] || [t, t])[n === 1 ? 0 : 1];
+
+async function enviarMail(asunto: string, html: string): Promise<string | null> {
+  const key = (Deno.env.get("RESEND_API_KEY") || "").trim(), para = (Deno.env.get("ALERTAS_EMAIL") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!key || !para.length) return "sin configurar (faltan RESEND_API_KEY o ALERTAS_EMAIL)";
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: Deno.env.get("ALERTAS_FROM") || "Base Pauta <onboarding@resend.dev>", to: para, subject: asunto, html }),
+  });
+  return r.ok ? null : `Resend: ${(await r.text()).slice(0, 200)}`;
+}
+
+// Revisa: anuncios rechazados, costo por resultado en suba, presupuesto que se agota y fatiga. Avisa cada cosa una sola vez.
+// deno-lint-ignore no-explicit-any
+async function alertas(admin: any, cuentas: Fila[], hoy: string) {
+  if (!cuentas.length) return { nuevas: 0 };
+  const ids = cuentas.map((c) => String(c.cuenta_id)), cli: Record<string, Fila> = {};
+  for (const c of cuentas) cli[String(c.cuenta_id)] = c;
+  const per = hoy.slice(0, 7), dia = Number(hoy.slice(8, 10));
+  const diasMes = new Date(Date.UTC(Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)), 0)).getUTCDate();
+  const hace = (d: number) => new Date(Date.parse(hoy) - d * 864e5).toISOString().slice(0, 10);
+  const [ads, met, dias] = await Promise.all([
+    admin.from("pauta_anuncios").select("cuenta_id,ad_id,nombre,campana,estado,motivo").in("cuenta_id", ids).in("estado", ["DISAPPROVED", "WITH_ISSUES"]),
+    admin.from("pauta_metricas").select("cuenta_id,nivel,item_id,nombre,gasto,frecuencia").in("cuenta_id", ids).eq("periodo", per),
+    admin.from("pauta_dia").select("cuenta_id,fecha,gasto,resultados,tipo").in("cuenta_id", ids).gte("fecha", hace(10)).lt("fecha", hoy),
+  ]);
+  const al: Fila[] = [];
+  const add = (clave: string, c: string, tipo: string, mensaje: string) => al.push({ clave, cuenta_id: c, tipo, mensaje });
+  for (const a of (ads.data || []) as Fila[])
+    add(`rechazo:${a.ad_id}:${a.estado}`, String(a.cuenta_id), "rechazo", `${a.estado === "DISAPPROVED" ? "Anuncio rechazado" : "Anuncio con problemas"}: ${a.nombre} (${a.campana || "sin campaña"}). ${a.motivo || "Meta no indica el motivo."}`);
+  for (const m of (met.data || []) as Fila[]) {
+    const c = cli[String(m.cuenta_id)];
+    if (m.nivel === "campana" && Number(m.frecuencia) > 3 && Number(m.gasto) > 0)
+      add(`fatiga:${m.item_id}:${per}`, String(m.cuenta_id), "fatiga", `Fatiga en ${m.nombre}: frecuencia ${Number(m.frecuencia).toFixed(1)}. Conviene renovar el creativo o ampliar el público.`);
+    if (m.nivel === "cuenta" && Number(c?.presupuesto) > 0 && Number(m.gasto) > 0) {
+      const pres = Number(c.presupuesto), g = Number(m.gasto), fin = Math.ceil(pres / (g / dia));
+      if (g >= pres) add(`presupuesto:${m.cuenta_id}:${per}:agotado`, String(m.cuenta_id), "presupuesto", `Se gastó todo el presupuesto del mes (${dinero(g, c.moneda)} de ${dinero(pres, c.moneda)}) y faltan ${diasMes - dia} días.`);
+      else if (fin < diasMes - 1) add(`presupuesto:${m.cuenta_id}:${per}`, String(m.cuenta_id), "presupuesto", `Al ritmo actual el presupuesto (${dinero(pres, c.moneda)}) se agota el día ${fin}, antes de fin de mes. Van ${dinero(g, c.moneda)}.`);
+    }
+  }
+  // Costo por resultado: últimos 3 días contra los 7 anteriores, del tipo con más inversión. Aviso si sube más de 30%.
+  const porCta: Record<string, Fila[]> = {};
+  for (const d of (dias.data || []) as Fila[]) (porCta[String(d.cuenta_id)] ||= []).push(d);
+  for (const [cid, ds] of Object.entries(porCta)) {
+    const g: Record<string, number> = {};
+    for (const d of ds) g[String(d.tipo)] = (g[String(d.tipo)] || 0) + (Number(d.gasto) || 0);
+    const t = Object.entries(g).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const cost = (a: string, b: string) => {
+      const x = ds.filter((d) => d.tipo === t && String(d.fecha) >= a && String(d.fecha) < b);
+      const r = x.reduce((s, d) => s + (Number(d.resultados) || 0), 0), gs = x.reduce((s, d) => s + (Number(d.gasto) || 0), 0);
+      return r ? gs / r : null;
+    };
+    const ahora = cost(hace(3), hoy), antes = cost(hace(10), hace(3)), c = cli[cid];
+    if (ahora && antes && ahora > antes * 1.3)
+      add(`costo:${cid}:${hoy}`, cid, "costo", `El costo por ${nom(t!, 1)} subió ${Math.round((ahora / antes - 1) * 100)}%: ${dinero(ahora, c?.moneda)} en los últimos 3 días contra ${dinero(antes, c?.moneda)} la semana anterior.`);
+  }
+  if (!al.length) return { nuevas: 0 };
+  const { data: nuevas, error } = await admin.from("pauta_alertas").upsert(al, { onConflict: "clave", ignoreDuplicates: true }).select();
+  if (error) return { error: /pauta_alertas/.test(error.message) ? "Falta correr 07_alertas_reportes.sql" : error.message };
+  if (!nuevas?.length) return { nuevas: 0 };
+  const grupos: Record<string, Fila[]> = {};
+  for (const a of nuevas as Fila[]) (grupos[String(a.cuenta_id)] ||= []).push(a);
+  const html = `<div style="font-family:Arial,sans-serif;max-width:640px"><h2 style="margin:0 0 4px">Alertas de pauta</h2><p style="color:#666;margin:0 0 16px">${esc(hoy)}</p>` +
+    Object.entries(grupos).map(([cid, as]) => `<h3 style="margin:16px 0 6px">${esc(cli[cid]?.cliente || cid)}</h3><ul>${as.map((a) => `<li style="margin-bottom:6px">${esc(a.mensaje)}</li>`).join("")}</ul>`).join("") +
+    `<p style="color:#888;font-size:12px">Base · módulo Pauta. Cada alerta se avisa una sola vez.</p></div>`;
+  const mail = await enviarMail(`Pauta: ${nuevas.length} alerta${nuevas.length === 1 ? "" : "s"} nueva${nuevas.length === 1 ? "" : "s"}`, html);
+  return { nuevas: nuevas.length, mail: mail || "enviado" };
+}
+
+// Collab IA (Claude Haiku) escribe en español, para el cliente, a partir de los números.
+async function escribirIA(I: Fila, tipo: "semanal" | "mensual"): Promise<string | null> {
+  const key = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim();
+  if (!key) return null;
+  const T = I.total as Fila, A = I.anterior as Fila, cur = I.moneda;
+  const f = (x: Fila) => x && { inversion: dinero(x.gasto, cur), resultados: x.resultados, costo_por_tipo: Object.fromEntries(Object.entries((x.costo_tipo || {}) as Record<string, number>).map(([k, v]) => [k, dinero(v, cur)])),
+    alcance: x.alcance, frecuencia: x.frecuencia, ctr_enlace: x.ctr_enlace, cpm: dinero(x.cpm, cur), roas: x.roas };
+  const datos = {
+    cliente: I.cliente, periodo: `${I.desde} a ${I.hasta}`, actual: f(T), anterior: f(A),
+    campanas: ((I.campanas || []) as Fila[]).slice(0, 8).map((k) => ({ nombre: k.nombre, inversion: dinero(k.gasto, cur), resultado: k.principal, frecuencia: k.frecuencia, ctr_enlace: k.ctr_enlace })),
+    mejores_anuncios: ((I.anuncios || []) as Fila[]).filter((a) => Number(a.gasto) > 0 && (a.principal as Fila)?.costo).sort((a, b) => Number((a.principal as Fila).costo) - Number((b.principal as Fila).costo)).slice(0, 3).map((a) => ({ nombre: a.nombre, resultado: a.principal })),
+    rechazados: ((I.anuncios || []) as Fila[]).filter((a) => a.estado === "DISAPPROVED").map((a) => ({ nombre: a.nombre, motivo: a.motivo })),
+  };
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: Deno.env.get("PAUTA_IA_MODELO") || "claude-haiku-5-5", max_tokens: 900,
+      system: "Sos Collab IA, analista de pauta de la agencia Collab (Paraguay). Escribís en español rioplatense neutro, claro y breve, para un cliente que no es experto. Usá solo los datos que te dan; no inventes números. Formato Markdown: un título corto, 3 a 5 viñetas con lo más importante (resultado, costo, comparación con el período anterior), y una sección 'Recomendaciones' con 2 o 3 acciones concretas. Máximo 220 palabras.",
+      messages: [{ role: "user", content: `Resumen ${tipo} de la pauta en ${I.red === "google" ? "Google Ads" : I.red === "tiktok" ? "TikTok Ads" : "Meta"}.\n\nDatos:\n${JSON.stringify(datos)}` }],
+    }),
+  });
+  if (!r.ok) { console.log("IA", r.status, (await r.text()).slice(0, 200)); return null; }
+  const j = await r.json();
+  return ((j.content || []) as Fila[]).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() || null;
+}
+
+// deno-lint-ignore no-explicit-any
+async function guardarReporte(admin: any, fila: Fila) {
+  const { error } = await admin.from("pauta_reportes").upsert(fila, { onConflict: "client_id,tipo,periodo" });
+  if (error) throw new Error(/pauta_reportes/.test(error.message) ? "Falta correr 07_alertas_reportes.sql" : error.message);
+}
+
+// Lunes: resumen de la semana anterior (lunes a domingo) de cada cliente.
+// deno-lint-ignore no-explicit-any
+async function tareaSemanal(admin: any, cuentas: Fila[], wkey: string, hoy: string) {
+  const d = new Date(Date.parse(hoy)), dow = (d.getUTCDay() + 6) % 7; // 0 = lunes
+  const lunes = new Date(d.getTime() - (dow + 7) * 864e5).toISOString().slice(0, 10), domingo = new Date(Date.parse(lunes) + 6 * 864e5).toISOString().slice(0, 10);
+  const out: Fila[] = [], partes: string[] = [];
+  for (const c of cuentas) {
+    if (!c.client_id) continue;
+    try {
+      const I = await informeCompleto(c, wkey, lunes, domingo, hoy) as unknown as Fila;
+      const texto = await escribirIA(I, "semanal") || textoBase(I);
+      await guardarReporte(admin, { client_id: c.client_id, cuenta_id: c.cuenta_id, tipo: "semanal", periodo: lunes, desde: lunes, hasta: domingo, titulo: `Resumen semanal · ${c.cliente}`, texto });
+      partes.push(`<h3>${esc(c.cliente)}</h3><div style="white-space:pre-wrap">${esc(texto)}</div>`);
+      out.push({ cliente: c.cliente, ok: true });
+    } catch (e) { out.push({ cliente: c.cliente, ok: false, error: (e as Error).message }); }
+  }
+  const mail = partes.length ? await enviarMail(`Pauta: resumen semanal ${lunes} al ${domingo}`, `<div style="font-family:Arial,sans-serif;max-width:680px"><h2>Resumen semanal de pauta</h2>${partes.join("<hr>")}</div>`) : null;
+  return { tarea: "semanal", desde: lunes, hasta: domingo, cuentas: out, mail: mail || (partes.length ? "enviado" : null) };
+}
+
+// Día 1: informe del mes anterior en PDF + resumen de Collab IA.
+// deno-lint-ignore no-explicit-any
+async function tareaMensual(admin: any, cuentas: Fila[], wkey: string, hoy: string) {
+  const y = Number(hoy.slice(0, 4)), m = Number(hoy.slice(5, 7));
+  const desde = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), hasta = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10), per = desde.slice(0, 7);
+  const out: Fila[] = [];
+  for (const c of cuentas) {
+    if (!c.client_id) continue;
+    try {
+      const I = await informeCompleto(c, wkey, desde, hasta, hoy) as unknown as Fila;
+      const texto = await escribirIA(I, "mensual") || textoBase(I);
+      const pdf = await armarPdf(I, texto);
+      const ruta = `${c.client_id}/${per}-${String(c.cuenta_id).replace(/\W/g, "")}.pdf`;
+      const { error: eu } = await admin.storage.from("reportes").upload(ruta, pdf, { contentType: "application/pdf", upsert: true });
+      if (eu) throw new Error(`No se pudo guardar el PDF: ${eu.message}`);
+      await guardarReporte(admin, { client_id: c.client_id, cuenta_id: c.cuenta_id, tipo: "mensual", periodo: per, desde, hasta, titulo: `Informe mensual · ${c.cliente}`, texto, archivo: ruta });
+      out.push({ cliente: c.cliente, ok: true, archivo: ruta });
+    } catch (e) { out.push({ cliente: c.cliente, ok: false, error: (e as Error).message }); }
+  }
+  return { tarea: "mensual", periodo: per, cuentas: out };
+}
+
+// Sin IA configurada: resumen simple con los números.
+function textoBase(I: Fila): string {
+  const T = I.total as Fila, A = I.anterior as Fila, P = (T.principal || {}) as Fila, PA = (A?.principal || {}) as Fila, cur = I.moneda;
+  const lin = [`## ${I.cliente}: ${I.desde} al ${I.hasta}`, `- Inversión: ${dinero(T.gasto, cur)}${A?.gasto ? ` (antes ${dinero(A.gasto, cur)})` : ""}`];
+  for (const [t, n] of Object.entries((T.resultados || {}) as Record<string, number>)) if (n > 0) lin.push(`- ${n.toLocaleString("es-PY")} ${nom(t, n)} a ${dinero(((T.costo_tipo || {}) as Record<string, number>)[t], cur)} c/u`);
+  if (P.costo && PA.costo && P.tipo === PA.tipo) lin.push(`- Costo por ${nom(String(P.tipo), 1)}: ${Number(P.costo) < Number(PA.costo) ? "bajó" : "subió"} ${Math.abs(Math.round((Number(P.costo) / Number(PA.costo) - 1) * 100))}% contra el período anterior`);
+  lin.push(`- Alcance ${Number(T.alcance || 0).toLocaleString("es-PY")} personas · frecuencia ${Number(T.frecuencia || 0).toFixed(1)} · CTR de enlace ${Number(T.ctr_enlace || 0).toFixed(2)}%`);
+  return lin.join("\n");
+}
+
+// PDF simple con la marca de Collab: números principales, campañas, mejores anuncios y el resumen.
+async function armarPdf(I: Fila, texto: string): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const fN = await pdf.embedFont(StandardFonts.Helvetica), fB = await pdf.embedFont(StandardFonts.HelveticaBold), fI = await pdf.embedFont(StandardFonts.HelveticaOblique);
+  const rosa = rgb(1, 0.24, 0.5), gris = rgb(0.4, 0.4, 0.45), negro = rgb(0.08, 0.08, 0.1);
+  // Las fuentes estándar no tienen todos los caracteres: se dejan los latinos.
+  const limpio = (t: unknown) => String(t ?? "").replace(/[\u2013\u2014\u2212]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2022/g, "-").replace(/[^\x20-\x7E\u00A0-\u00FF]/g, "");
+  let page = pdf.addPage([595, 842]), y = 800;
+  const nueva = () => { page = pdf.addPage([595, 842]); y = 800; };
+  const txt = (t: string, x: number, size = 10, font = fN, color = negro) => page.drawText(limpio(t), { x, y, size, font, color });
+  const linea = (t: string, size = 10, font = fN, color = negro, x = 50, ancho = 495) => {
+    const palabras = limpio(t).split(/\s+/); let l = "";
+    for (const w of palabras) {
+      const prueba = l ? l + " " + w : w;
+      if (font.widthOfTextAtSize(prueba, size) > ancho) { if (y < 60) nueva(); txt(l, x, size, font, color); y -= size + 4; l = w; } else l = prueba;
+    }
+    if (l) { if (y < 60) nueva(); txt(l, x, size, font, color); y -= size + 4; }
+  };
+  const cur = I.moneda, T = I.total as Fila, A = (I.anterior || {}) as Fila;
+  const dec = (n: unknown, d = 2) => (Number(n) || 0).toLocaleString("es-PY", { minimumFractionDigits: d, maximumFractionDigits: d });
+  page.drawText("CO", { x: 50, y, size: 28, font: fB, color: negro });
+  page.drawText("LLAB", { x: 50 + fB.widthOfTextAtSize("CO", 28), y, size: 28, font: fI, color: negro });
+  page.drawRectangle({ x: 50, y: y - 10, width: 495, height: 2, color: rosa });
+  y -= 40; linea(`Informe de pauta · ${I.cliente}`, 18, fB); linea(`${({ meta: "Meta Ads", google: "Google Ads", tiktok: "TikTok Ads" } as Record<string, string>)[String(I.red)] || "Meta Ads"} · del ${I.desde} al ${I.hasta}`, 10, fN, gris); y -= 8;
+  const kp: [string, string][] = [["Inversión", dinero(T.gasto, cur)], ["Alcance", T.alcance != null ? Number(T.alcance).toLocaleString("es-PY") : "-"], ["Impresiones", Number(T.impresiones || 0).toLocaleString("es-PY")],
+    ["Frecuencia", dec(T.frecuencia)], ["CTR de enlace", dec(T.ctr_enlace) + "%"], ["CPM", dinero(T.cpm, cur)]];
+  kp.forEach(([k, v], i) => { const x = 50 + (i % 3) * 165, yy = y - Math.floor(i / 3) * 42; page.drawText(limpio(k), { x, y: yy, size: 9, font: fN, color: gris }); page.drawText(limpio(v), { x, y: yy - 16, size: 14, font: fB, color: negro }); });
+  y -= 92; linea("Resultados", 13, fB, rosa);
+  for (const [t, n] of Object.entries((T.resultados || {}) as Record<string, number>)) if (n > 0)
+    linea(`${n.toLocaleString("es-PY")} ${nom(t, n)} · ${dinero(((T.costo_tipo || {}) as Record<string, number>)[t], cur)} cada uno${(A.resultados as Record<string, number> | undefined)?.[t] != null ? ` (período anterior: ${Number((A.resultados as Record<string, number>)[t]).toLocaleString("es-PY")})` : ""}`, 10);
+  if (T.valor_compras) linea(`Valor de compras según Meta: ${dinero(T.valor_compras, cur)} · ROAS ${dec(T.roas)}`, 10);
+  y -= 6; linea("Campañas", 13, fB, rosa);
+  for (const k of ((I.campanas || []) as Fila[]).slice(0, 10)) { const p = (k.principal || {}) as Fila;
+    linea(`${k.nombre}: ${dinero(k.gasto, cur)} · ${p.tipo ? `${Number(p.n).toLocaleString("es-PY")} ${nom(String(p.tipo), Number(p.n))} a ${dinero(p.costo, cur)}` : "sin resultados"} · frecuencia ${dec(k.frecuencia, 1)}`, 9.5); }
+  const top = ((I.anuncios || []) as Fila[]).filter((a) => Number(a.gasto) > 0 && (a.principal as Fila)?.costo).sort((a, b) => Number((a.principal as Fila).costo) - Number((b.principal as Fila).costo)).slice(0, 5);
+  if (top.length) { y -= 6; linea("Mejores anuncios (menor costo por resultado)", 13, fB, rosa);
+    top.forEach((a, i) => { const p = a.principal as Fila; linea(`${i + 1}. ${a.nombre}: ${Number(p.n).toLocaleString("es-PY")} ${nom(String(p.tipo), Number(p.n))} a ${dinero(p.costo, cur)}`, 9.5); }); }
+  y -= 6; linea("Resumen y recomendaciones", 13, fB, rosa);
+  for (const l of texto.split("\n")) { const t = l.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/^[-*]\s+/, "- ").trim(); if (t) linea(t, /^#/.test(l) ? 11 : 10, /^#/.test(l) ? fB : fN); else y -= 4; }
+  pdf.getPages().forEach((pg, i, all) => pg.drawText(limpio(`Collab · collabpy.com · página ${i + 1} de ${all.length}`), { x: 50, y: 30, size: 8, font: fN, color: gris }));
+  return await pdf.save();
+}
