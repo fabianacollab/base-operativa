@@ -31,6 +31,10 @@ Supabase → **Edge Functions** → **Secrets** → agregar:
 ## 4b. Arreglo de permisos (una vez)
 Correr `04_permisos.sql` en el SQL Editor. Hace que el rol **Pauta** de la ficha del equipo tenga acceso (antes solo Dirección).
 
+## 4c. Historial, períodos y anuncios (una vez)
+Pegar `05_historial.sql` en SQL Editor > Run. Crea `pauta_dia` (cada campaña día por día), la función `pauta_rango`, la tabla `pauta_anuncios` (estado de cada anuncio y motivo de rechazo) y la marca `historial` en cada cuenta.
+Después re-desplegar `pauta-sync` con el código de `supabase/functions/pauta-sync/index.ts`. La primera actualización de cada cuenta trae el último año; las siguientes, el mes pasado y el actual.
+
 ## 5. Probar
 En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
 

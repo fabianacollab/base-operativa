@@ -21,6 +21,8 @@ const ACCIONES: Record<string, string[]> = {
   ventas: ["omni_purchase", "purchase", "offsite_conversion.fb_pixel_purchase"],
   turnos: ["lead", "onsite_conversion.lead_grouped", "onsite_conversion.messaging_conversation_started_7d"],
   llamadas: ["click_to_call_call_confirm", "click_to_call_native_call_placed"],
+  registros: ["omni_complete_registration", "complete_registration", "offsite_conversion.fb_pixel_complete_registration"],
+  visitas: ["landing_page_view", "link_click"],
 };
 
 const cors = {
@@ -60,9 +62,9 @@ function explicar(e: { message?: string; code?: number; error_subcode?: number; 
 // Devuelve filas con la misma forma que la API de Meta (spend, impressions, actions…) para no cambiar el resto.
 const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat()));
 const wField = (t: string) => "actions_" + t.replace(/\./g, "_");
-async function windsor(key: string, cuenta: string, dims: string[]): Promise<Fila[]> {
+async function windsor(key: string, cuenta: string, dims: string[], desde: string, hasta: string): Promise<Fila[]> {
   const fields = ["account_id", "account_currency", ...dims, "spend", "impressions", "clicks", "frequency", "reach", ...WINDSOR_ACC.map(wField)];
-  const q = new URLSearchParams({ api_key: key, date_preset: "this_monthT", fields: fields.join(","), select_accounts: cuenta.replace(/^act_/, "") });
+  const q = new URLSearchParams({ api_key: key, date_from: desde, date_to: hasta, fields: fields.join(","), select_accounts: cuenta.replace(/^act_/, "") });
   const r = await fetch(`https://connectors.windsor.ai/facebook?${q}`);
   const txt = await r.text();
   let j: { data?: Fila[]; error?: unknown; message?: string } = {};
@@ -78,9 +80,59 @@ async function windsor(key: string, cuenta: string, dims: string[]): Promise<Fil
       ...x,
       currency: x.account_currency,
       campaign_name: x.campaign,
-      date_start: x.date,
+      // "date" = un día; "year_month" = "2026|10" (un mes entero)
+      date_start: x.date ? String(x.date).slice(0, 10) : x.year_month ? String(x.year_month).replace(/^(\d{4})\|(\d{1,2})$/, (_m, y, mm) => `${y}-${mm.padStart(2, "0")}-01`) : undefined,
       ctr: imp ? (cl / imp) * 100 : null,
       actions: WINDSOR_ACC.filter((t) => Number(x[wField(t)]) > 0).map((t) => ({ action_type: t, value: String(x[wField(t)]) })),
+    };
+  });
+}
+
+// Motivo de rechazo de Meta ({"global": {"Política": "texto"}, "placement_specific": {...}}) en texto legible.
+function motivo(fb: unknown): string | null {
+  let o = fb;
+  if (typeof o === "string") { try { o = JSON.parse(o); } catch { return o.trim() || null; } }
+  if (!o || typeof o !== "object") return null;
+  const partes: string[] = [];
+  for (const grupo of Object.values(o as Record<string, unknown>)) {
+    if (grupo && typeof grupo === "object") for (const [pol, txt] of Object.entries(grupo as Record<string, unknown>)) partes.push(`${pol}: ${String(txt ?? "").trim()}`.replace(/:\s*$/, ""));
+  }
+  return [...new Set(partes)].join(" · ") || null;
+}
+
+// Anuncios con movimiento en los últimos 90 días: estado, motivo de rechazo y números del mes en curso.
+async function anuncios(c: Fila, act: string, tipos: string[], wkey: string, token: string, d90: string, mes: string, hoy: string): Promise<Fila[]> {
+  const ahora = new Date().toISOString();
+  type Ad = { id: string; nombre?: unknown; campana_id?: unknown; campana?: unknown; conjunto_id?: unknown; conjunto?: unknown; estado?: unknown; estado_conjunto?: unknown; estado_campana?: unknown; fb?: unknown; creado?: unknown; miniatura?: unknown };
+  let lista: Ad[], numeros: Fila[];
+  if (wkey) {
+    const [l, n] = await Promise.all([
+      windsor(wkey, act, ["ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign", "effective_status", "adset_effective_status", "campaign_effective_status", "ad_review_feedback", "ad_created_time", "thumbnail_url"], d90, hoy),
+      windsor(wkey, act, ["ad_id"], mes, hoy),
+    ]);
+    lista = l.filter((x) => x.ad_id).map((x) => ({ id: String(x.ad_id), nombre: x.ad_name, campana_id: x.campaign_id, campana: x.campaign, conjunto_id: x.adset_id, conjunto: x.adset_name, estado: x.effective_status, estado_conjunto: x.adset_effective_status, estado_campana: x.campaign_effective_status, fb: x.ad_review_feedback, creado: x.ad_created_time, miniatura: x.thumbnail_url }));
+    numeros = n;
+  } else {
+    const [l, n] = await Promise.all([
+      graph(`${act}/ads`, { fields: "id,name,effective_status,ad_review_feedback,created_time,updated_time,adset{id,name,effective_status},campaign{id,name,effective_status},creative{thumbnail_url}", limit: "200" }, token),
+      graph(`${act}/insights`, { level: "ad", time_range: JSON.stringify({ since: mes, until: hoy }), fields: "ad_id,spend,impressions,clicks,actions", limit: "500" }, token),
+    ]);
+    // deno-lint-ignore no-explicit-any
+    lista = (l as any[]).filter((x) => String(x.updated_time || x.created_time || "").slice(0, 10) >= d90).map((x) => ({ id: String(x.id), nombre: x.name, campana_id: x.campaign?.id, campana: x.campaign?.name, conjunto_id: x.adset?.id, conjunto: x.adset?.name, estado: x.effective_status, estado_conjunto: x.adset?.effective_status, estado_campana: x.campaign?.effective_status, fb: x.ad_review_feedback, creado: x.created_time, miniatura: x.creative?.thumbnail_url }));
+    numeros = n;
+  }
+  const porAd: Record<string, Fila> = {};
+  for (const x of numeros) if (x.ad_id) porAd[String(x.ad_id)] = x;
+  const vistos = new Set<string>();
+  return lista.filter((a) => !vistos.has(a.id) && vistos.add(a.id)).map((a) => {
+    const x = porAd[a.id];
+    const t = (v: unknown) => (v == null || v === "" ? null : String(v));
+    return {
+      cuenta_id: c.cuenta_id, ad_id: a.id, nombre: t(a.nombre), campana_id: t(a.campana_id), campana: t(a.campana), conjunto_id: t(a.conjunto_id), conjunto: t(a.conjunto),
+      estado: t(a.estado), estado_conjunto: t(a.estado_conjunto), estado_campana: t(a.estado_campana), motivo: motivo(a.fb),
+      creado: a.creado ? new Date(String(a.creado).replace(/([+-]\d{2})(\d{2})$/, "$1:$2")).toISOString() : null, miniatura: t(a.miniatura),
+      gasto: Number(x?.spend) || 0, impresiones: Number(x?.impressions) || 0, clics: Number(x?.clicks) || 0,
+      resultados: resultados(x?.actions as never, tipos), actualizado: ahora,
     };
   });
 }
@@ -141,37 +193,49 @@ Deno.serve(async (req) => {
   const { data: cuentas, error } = await admin.from("pauta_cuentas").select("*").eq("activo", true).eq("red", "meta");
   if (error) return json({ error: error.message }, 500);
 
-  const hoy = new Date();
-  const periodo = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+  // Fechas en hora de Paraguay (UTC-3, sin horario de verano).
+  const py = new Date(Date.now() - 3 * 3600e3);
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const hoyS = ymd(py);
+  const periodo = hoyS.slice(0, 7);
+  const inicioMes = (atras: number) => ymd(new Date(Date.UTC(py.getUTCFullYear(), py.getUTCMonth() - atras, 1)));
   const informe: Fila[] = [];
+
+  const lotes = async (tabla: string, filas: Fila[]) => {
+    for (let i = 0; i < filas.length; i += 500) {
+      const { error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500));
+      if (e) throw new Error(`${tabla}: ${e.message}`);
+    }
+  };
 
   for (const c of cuentas || []) {
     const act = String(c.cuenta_id).startsWith("act_") ? c.cuenta_id : `act_${c.cuenta_id}`;
     const tipos = c.accion ? [c.accion] : ACCIONES[c.objetivo] || ACCIONES.mensajes;
+    // La primera vez (o si cambió el objetivo) trae el último año; después, el mes pasado y el actual.
+    const completo = c.historial !== true;
+    const desde = completo ? inicioMes(12) : inicioMes(1);
     try {
-      let info: { currency?: string } | undefined, tot: Fila | undefined, camps: Fila[], diasF: () => Promise<Fila[]>;
+      let moneda: string | undefined, mesCta: Fila[], mesCamp: Fila[], diaCamp: Fila[];
       if (wkey) {
-        // Windsor.ai: totales del mes, por campaña y por día.
-        const t = await windsor(wkey, act, []);
-        if (!t.length && !(await windsor(wkey, act, ["account_name"])).length)
-          throw new Error("Windsor.ai no trae datos de esta cuenta este mes. Si tuvo gasto, revisar en Windsor.ai que la cuenta " + act.replace(/^act_/, "") + " esté conectada y tildada.");
-        tot = t[0];
-        info = { currency: tot?.currency as string | undefined };
-        camps = (await windsor(wkey, act, ["campaign_id", "campaign"])).filter((k) => k.campaign_id);
-        diasF = () => windsor(wkey, act, ["date"]);
+        [mesCta, mesCamp, diaCamp] = await Promise.all([
+          windsor(wkey, act, ["year_month"], desde, hoyS),
+          windsor(wkey, act, ["year_month", "campaign_id", "campaign"], desde, hoyS),
+          windsor(wkey, act, ["date", "campaign_id", "campaign"], desde, hoyS),
+        ]);
+        if (!mesCta.length && !diaCamp.length && !(await windsor(wkey, act, ["account_name"], inicioMes(0), hoyS)).length)
+          throw new Error("Windsor.ai no trae datos de esta cuenta. Si tuvo gasto, revisar en Windsor.ai que la cuenta " + act.replace(/^act_/, "") + " esté conectada y tildada.");
+        moneda = (mesCta[0]?.currency || diaCamp[0]?.currency) as string | undefined;
       } else {
-        info = (await graph(act, { fields: "currency" }, token))[0] as { currency?: string };
-        const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,reach,actions" };
-        tot = (await graph(`${act}/insights`, { ...base, level: "account" }, token))[0] as Fila | undefined;
-        camps = await graph(
-          `${act}/insights`,
-          { ...base, level: "campaign", fields: base.fields + ",campaign_id,campaign_name", limit: "200" },
-          token,
-        );
-        diasF = () => graph(`${act}/insights`, { date_preset: "this_month", level: "account", time_increment: "1", fields: "spend,impressions,clicks,actions", limit: "100" }, token);
+        moneda = ((await graph(act, { fields: "currency" }, token))[0] as { currency?: string })?.currency;
+        const rango = { time_range: JSON.stringify({ since: desde, until: hoyS }), fields: "spend,impressions,clicks,ctr,frequency,reach,actions", limit: "500" };
+        [mesCta, mesCamp, diaCamp] = await Promise.all([
+          graph(`${act}/insights`, { ...rango, level: "account", time_increment: "monthly" }, token),
+          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "monthly", fields: rango.fields + ",campaign_id,campaign_name" }, token),
+          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "1", fields: "spend,impressions,clicks,actions,campaign_id,campaign_name" }, token),
+        ]);
       }
-      const per = typeof tot?.date_start === "string" && !wkey ? tot.date_start.slice(0, 7) : periodo;
-      const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined) => ({
+      const ahora = new Date().toISOString();
+      const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined, per: string) => ({
         cuenta_id: c.cuenta_id, periodo: per, nivel, item_id: id, nombre,
         gasto: Number(x?.spend) || 0,
         impresiones: Number(x?.impressions) || 0,
@@ -180,24 +244,46 @@ Deno.serve(async (req) => {
         frecuencia: x?.frequency != null ? Number(x.frequency) : null,
         resultados: resultados(x?.actions as never, tipos),
         alcance: x?.reach != null ? Number(x.reach) : null,
-        actualizado: new Date().toISOString(),
+        actualizado: ahora,
       });
-      const filas = [fila("cuenta", act, c.cliente, tot), ...camps.map((k) => fila("campana", String(k.campaign_id), String(k.campaign_name), k))];
-      let { error: e1 } = await admin.from("pauta_metricas").upsert(filas);
-      // Si todavía no se corrió supabase/portal/03_portal.sql no existe la columna "alcance": se guarda sin ella.
-      if (e1 && /alcance/i.test(e1.message)) ({ error: e1 } = await admin.from("pauta_metricas").upsert(filas.map(({ alcance: _a, ...f }) => f)));
-      if (e1) throw new Error(e1.message);
-      // Números por día para el gráfico del portal de clientes (si la tabla existe).
+      const perDe = (x: Fila) => String(x.date_start || "").slice(0, 7);
+      // Totales por mes (cuenta y campañas). El mes actual siempre tiene su fila, aunque esté en cero.
+      const filas = mesCta.filter((x) => perDe(x)).map((x) => fila("cuenta", act, c.cliente, x, perDe(x)));
+      if (!filas.some((f) => f.periodo === periodo)) filas.push(fila("cuenta", act, c.cliente, undefined, periodo));
+      filas.push(...mesCamp.filter((k) => k.campaign_id && perDe(k)).map((k) => fila("campana", String(k.campaign_id), String(k.campaign_name), k, perDe(k))));
+      try { await lotes("pauta_metricas", filas); }
+      catch (e1) {
+        // Si todavía no se corrió supabase/portal/03_portal.sql no existe la columna "alcance": se guarda sin ella.
+        if (!/alcance/i.test((e1 as Error).message)) throw e1;
+        await lotes("pauta_metricas", filas.map(({ alcance: _a, ...f }) => f));
+      }
+      // Día por día: por campaña (para elegir cualquier período) y total de la cuenta (gráfico del portal).
+      const dias = diaCamp.filter((d) => d.date_start && d.campaign_id).map((d) => ({
+        cuenta_id: c.cuenta_id, fecha: String(d.date_start).slice(0, 10), item_id: String(d.campaign_id), nombre: String(d.campaign_name || ""),
+        gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,
+        resultados: resultados(d.actions as never, tipos), actualizado: ahora,
+      }));
+      const porDia: Record<string, Fila> = {};
+      for (const d of dias) {
+        const x = (porDia[d.fecha] ||= { cuenta_id: c.cuenta_id, fecha: d.fecha, gasto: 0, impresiones: 0, clics: 0, resultados: 0, actualizado: ahora }) as Record<string, number | string>;
+        x.gasto = (x.gasto as number) + d.gasto; x.impresiones = (x.impresiones as number) + d.impresiones;
+        x.clics = (x.clics as number) + d.clics; x.resultados = (x.resultados as number) + d.resultados;
+      }
+      let sinDia = false;
+      try { await lotes("pauta_dia", dias); } catch { sinDia = true; /* falta correr 05_historial.sql */ }
+      try { await lotes("pauta_diario", Object.values(porDia)); } catch { /* el gráfico diario es opcional */ }
+      // Anuncios: si falla (o falta la tabla) no frena el resto.
+      let ads = 0;
       try {
-        const dias = (await diasF()).filter((d) => d.date_start);
-        if (dias.length) await admin.from("pauta_diario").upsert(dias.map((d) => ({
-          cuenta_id: c.cuenta_id, fecha: String(d.date_start),
-          gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,
-          resultados: resultados(d.actions as never, tipos), actualizado: new Date().toISOString(),
-        })));
-      } catch { /* el gráfico diario es opcional */ }
-      await admin.from("pauta_cuentas").update({ ultimo_sync: new Date().toISOString(), ultimo_error: null, moneda: info?.currency || c.moneda }).eq("id", c.id);
-      informe.push({ cliente: c.cliente, ok: true, campanas: camps.length });
+        const lista = await anuncios(c, act, tipos, wkey, token, ymd(new Date(py.getTime() - 89 * 864e5)), inicioMes(0), hoyS);
+        await lotes("pauta_anuncios", lista);
+        ads = lista.length;
+      } catch (e3) { console.log("anuncios", c.cliente, (e3 as Error).message); }
+      const upd: Fila = { ultimo_sync: ahora, ultimo_error: null, moneda: moneda || c.moneda };
+      if (completo && !sinDia) upd.historial = true;
+      const { error: e2 } = await admin.from("pauta_cuentas").update(upd).eq("id", c.id);
+      if (e2 && /historial/i.test(e2.message)) { delete upd.historial; await admin.from("pauta_cuentas").update(upd).eq("id", c.id); }
+      informe.push({ cliente: c.cliente, ok: true, campanas: new Set(mesCamp.map((k) => k.campaign_id)).size, anuncios: ads, desde, historial: completo });
     } catch (e) {
       const msg = (e as Error).message.slice(0, 300);
       await admin.from("pauta_cuentas").update({ ultimo_error: msg }).eq("id", c.id);
