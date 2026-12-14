@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel de publicidad · Collab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff3d7f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='white' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#0f0f13;--card:#17171c;--line:#25252e;--line2:#202028;--ink:#ececf1;--soft:#c9c9d3;--muted:#9a9aa6;--faint:#6f6f7c;--pink:#ff3d7f;--pink2:#ff5c93;--ok:#34d399;--warn:#fbbf24;--info:#a5b4fc;--bad:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:Figtree,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;-webkit-font-smoothing:antialiased;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 40px 40px}
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px;gap:16px}
+.brand{display:flex;align-items:center;gap:18px;min-width:0}
+.brand img{height:26px;display:block}
+.sep{width:1px;height:28px;background:#33333d}
+.client{font-weight:600;font-size:17px}.client small{display:block;color:#8d8d9a;font-weight:400;font-size:13px;margin-top:2px}
+.right{display:flex;align-items:center;gap:12px}
+.pill{border:1px solid #2e2e38;border-radius:999px;padding:8px 14px;font-size:13px;color:var(--soft);background:var(--card);white-space:nowrap;cursor:pointer}
+select.pill{appearance:none;padding-right:30px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c9c9d3'/%3E%3C/svg%3E") no-repeat right 12px center}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#8d8d9a;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.15)}
+.dot.old{background:var(--warn);box-shadow:0 0 0 4px rgba(251,191,36,.15)}
+.menu{position:relative}
+.menu-b{width:38px;height:38px;border-radius:50%;border:1px solid #2e2e38;background:var(--card);display:grid;place-items:center;cursor:pointer;font-weight:700;color:var(--pink2)}
+.menu-l{position:absolute;right:0;top:46px;background:#1d1d23;border:1px solid #2e2e38;border-radius:12px;padding:6px;min-width:210px;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.menu-l div{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:13px;color:var(--muted)}
+.menu-l div b{display:block;color:var(--ink);font-size:14px}
+.menu-l button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.menu-l button:hover{background:#26262f}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);margin-top:6px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.banner{background:rgba(165,180,252,.1);border:1px solid rgba(165,180,252,.25);color:var(--soft);border-radius:12px;padding:10px 16px;font-size:13.5px;margin-top:18px}
+.banner b{color:var(--info)}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin:24px 0 18px}
+.hero.one{grid-template-columns:1fr}
+.lab{color:var(--muted);font-size:13px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.big span{font-size:17px;color:#8d8d9a;font-weight:500}
+.bar{position:relative;height:12px;background:#26262f;border-radius:99px;margin:18px 0 10px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--pink),#ff6b9d);border-radius:99px;max-width:100%}
+.bar i.g{background:linear-gradient(90deg,var(--ok),#6ee7b7)}
+.bar b{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink);opacity:.7}
+.barlegend{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#8d8d9a;flex-wrap:wrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.info{color:var(--info)}.pink{color:var(--pink2)}.bad{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px}
+.kpis.k4{grid-template-columns:repeat(4,1fr)}
+.kpi .v{font-size:24px;font-weight:700;margin-top:8px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .d{font-size:12.5px;margin-top:6px}
+.kpi .h{font-size:12px;color:var(--faint);margin-top:4px}
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-bottom:18px}
+.row.one{grid-template-columns:1fr}
+h2{font-size:17px;font-weight:600}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.leg{display:flex;gap:16px;font-size:12.5px;color:var(--muted)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;background:#3a3550}.sw.p{background:var(--pink);border-radius:50%}
+#chart svg{display:block;width:100%;height:auto}
+.ax{fill:var(--faint);font-size:11px;font-family:inherit}.lbl{fill:var(--pink2);font-size:12px;font-weight:700;font-family:inherit}
+.note p{color:var(--soft);line-height:1.55;margin-top:12px;font-size:14.5px;white-space:pre-line}
+.av{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;color:#8d8d9a}
+.av i{width:30px;height:30px;border-radius:50%;background:var(--pink);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:13px}
+.sales{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.sales .v{font-size:18px;font-weight:700;margin-top:4px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{padding:14px 12px;border-bottom:1px solid var(--line2);text-align:right;font-variant-numeric:tabular-nums;font-size:14.5px}
+tr:last-child td{border-bottom:none}
+td small{display:block;color:#7d7d8a;font-size:12.5px;margin-top:3px}
+.st{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.st.g{background:rgba(52,211,153,.12);color:var(--ok)}.st.y{background:rgba(251,191,36,.12);color:var(--warn)}.st.b{background:rgba(129,140,248,.14);color:var(--info)}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+footer{display:flex;justify-content:space-between;color:var(--faint);font-size:12.5px;margin-top:22px;gap:10px}
+/* entrar */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lg{width:100%;max-width:400px}
+.lg img{height:24px;margin-bottom:28px}
+.lg h1{font-size:24px}
+.lg p.s{color:var(--muted);margin:6px 0 22px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.in{width:100%;background:#111116;border:1px solid #2e2e38;border-radius:10px;padding:12px 14px;font-size:15px;outline:none}
+.in:focus{border-color:var(--pink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid #2e2e38;background:#1d1d23;padding:11px 16px;font-weight:600;cursor:pointer;font-size:14.5px}
+.btn.pri{background:var(--pink);border-color:var(--pink);color:#fff;width:100%;margin-top:20px;padding:13px}
+.btn:disabled{opacity:.6;cursor:default}
+.msg{margin-top:14px;font-size:13.5px;color:var(--bad)}
+.msg.okm{color:var(--ok)}
+.lg .foot{color:var(--faint);font-size:12.5px;margin-top:22px;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:10}
+.modal .card{width:100%;max-width:420px}
+.modal .acts{display:flex;gap:10px;margin-top:20px}.modal .acts .btn{flex:1;margin:0}
+.loading{min-height:60vh;display:grid;place-items:center;color:var(--muted)}
+.mob{display:none}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:600px){
+ .wrap{padding:18px 16px 28px}
+ header{flex-wrap:wrap;padding-bottom:16px;margin-bottom:18px}
+ .brand img{height:20px}.right{width:100%;justify-content:space-between}
+ h1{font-size:22px}.sub{font-size:13.5px}
+ .hero,.row{grid-template-columns:1fr;gap:12px}
+ .hero{margin:16px 0 12px}
+ .big{font-size:28px}.big span{display:block;margin-top:4px}
+ .kpis,.kpis.k4{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+ .card{padding:16px;border-radius:14px}
+ .kpi .v{font-size:20px}
+ .leg{display:none}
+ .hide-m{display:none}
+ td,th{padding-left:6px;padding-right:6px}td{font-size:13.5px}
+ footer{flex-direction:column;gap:6px}
+ .sales{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Cargando…</div></div>
+<script>
+/* Configuración: la misma conexión que usa Base. */
+const CFG={url:"https://jlxemaxfatfjzslqdiab.supabase.co",key:"sb_publishable_fYZRixnH0qR8JXiis_P_yw_AmYFtAhV"};
+const LOGO='img/logo-collab-blanco.png';
+const KEY='collab-portal';
+const Q=new URLSearchParams(location.search);
+const DEMO=Q.has('demo');
+const VER=Q.get('ver'); // vista previa desde Base (solo Dirección)
+const S={sesion:localStorage.getItem(KEY)||'',d:null,periodo:'',menu:false,modal:null,err:'',busy:false};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(n,d=0)=>(Number(n)||0).toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d});
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const OBJ={mensajes:['mensaje','mensajes','mensajes de WhatsApp','cliente que escribe'],leads:['contacto','contactos','contactos interesados','persona interesada'],ventas:['venta','ventas','ventas online','venta'],turnos:['turno','turnos','turnos agendados','turno'],llamadas:['llamada','llamadas','llamadas','llamada']};
+
+async function api(accion,body={},jwt){
+  const h={'Content-Type':'application/json',apikey:CFG.key};
+  if(jwt)h.Authorization='Bearer '+jwt;
+  if(S.sesion&&!jwt)h['x-portal-token']=S.sesion;
+  const r=await fetch(CFG.url+'/functions/v1/portal',{method:'POST',headers:h,body:JSON.stringify({accion,...body})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(j.error||'No se pudo conectar. Probá de nuevo.');e.status=r.status;throw e}
+  return j;
+}
+function baseJwt(){try{const s=JSON.parse(localStorage.getItem('bo-auth')||'null');return s&&(s.access_token||(s.currentSession&&s.currentSession.access_token))}catch(e){return null}}
+
+/* ---------- entrar ---------- */
+function vLogin(msg,ok){
+  $('#app').innerHTML=`<div class="login"><form class="lg" id="lf" autocomplete="on">
+    <img src="${LOGO}" alt="Collab">
+    <h1>Tu panel de publicidad</h1>
+    <p class="s">Entrá con el mail y la contraseña que te pasó tu agencia.</p>
+    <label for="em">Mail</label><input class="in" id="em" type="email" autocomplete="username" required value="${esc(S.email||'')}">
+    <label for="pw">Contraseña</label><input class="in" id="pw" type="password" autocomplete="current-password" required>
+    ${msg?`<p class="msg ${ok?'okm':''}" role="alert">${esc(msg)}</p>`:''}
+    <button class="btn pri" id="lb">Entrar</button>
+    <p class="foot">¿Te olvidaste la contraseña? Pedile una nueva a tu agencia.</p>
+  </form></div>`;
+  (S.email?$('#pw'):$('#em')).focus();
+  $('#lf').onsubmit=async e=>{e.preventDefault();const b=$('#lb');b.disabled=true;b.textContent='Entrando…';
+    S.email=$('#em').value.trim();try{const r=await api('entrar',{email:S.email,pass:$('#pw').value});S.sesion=r.sesion;localStorage.setItem(KEY,r.sesion);await cargar()}
+    catch(x){vLogin(x.message)}};
+}
+function salir(){localStorage.removeItem(KEY);S.sesion='';S.d=null;vLogin('Saliste de tu panel.',1)}
+
+async function cargar(per){
+  try{
+    S.d=DEMO?demo():VER?await api('admin_vista',{id:VER,periodo:per||''},baseJwt()):await api('datos',{periodo:per||''});
+    S.periodo=S.d.periodo;render();
+  }catch(x){
+    if(VER){$('#app').innerHTML=`<div class="loading">${esc(x.message)}. Abrí esta vista desde Base con tu usuario de Dirección.</div>`;return}
+    if(x.status===401){localStorage.removeItem(KEY);S.sesion='';vLogin(S.d?x.message:'');return}
+    $('#app').innerHTML=`<div class="loading">${esc(x.message)}</div>`;
+  }
+}
+
+/* ---------- panel ---------- */
+function money(n,cur){if(n==null)return '—';return cur==='PYG'?'Gs. '+num(Math.round(n)):'US$ '+num(n,n<100?2:0)}
+function ago(t){if(!t)return 'todavía sin datos';const m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`}
+function mesDe(p){const [y,m]=p.split('-').map(Number);return {y,m,nombre:MESES[m-1],dias:new Date(y,m,0).getDate()}}
+function delta(act,ant,menosEsMejor,txt){
+  if(!act||!ant)return '';const ch=(act-ant)/ant*100;if(Math.abs(ch)<1)return `<div class="d info">= igual que ${txt}</div>`;
+  const bueno=menosEsMejor?ch<0:ch>0;
+  return `<div class="d ${bueno?'ok':'warn'}">${ch>0?'▲':'▼'} ${num(Math.abs(ch))}%${menosEsMejor?(ch<0?' más barato':' más caro'):''} vs. ${txt}</div>`;
+}
+function render(){
+  const d=S.d,cur=d.moneda,per=d.permisos||{},o=OBJ[d.objetivo]||OBJ.mensajes;
+  const M=mesDe(d.periodo),hoy=new Date(),esHoy=d.periodo===`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`;
+  const dia=esHoy?hoy.getDate():M.dias,frac=dia/M.dias,prev=MESES[(M.m+10)%12];
+  const t=d.total||{},a=d.anterior||{};
+  const ctr=t.impresiones?t.clics/t.impresiones*100:0,ctrA=a.impresiones?a.clics/a.impresiones*100:0;
+  const cpc=t.clics&&t.gasto!=null?t.gasto/t.clics:null,cpcA=a.clics&&a.gasto!=null?a.gasto/a.clics:null;
+  const cpr=t.resultados&&t.gasto!=null?t.gasto/t.resultados:null,cprA=a.resultados&&a.gasto!=null?a.gasto/a.resultados:null;
+  const montos=per.montos!==false&&t.gasto!=null;
+  const fresco=d.actualizado&&Date.now()-new Date(d.actualizado).getTime()<3*3600e3;
+  const periodos=(d.periodos&&d.periodos.length?d.periodos:[d.periodo]);
+  const nombre=(d.persona||'').split(' ')[0];
+  let hero='';
+  if(montos&&d.presupuesto){
+    const usado=t.gasto/d.presupuesto,ritmo=usado/frac;
+    const rt=!esHoy?['info','Mes cerrado']:ritmo>1.15?['warn','Va más rápido de lo previsto']:ritmo<.85?['info','Va más lento de lo previsto']:['ok','Vamos al ritmo justo'];
+    hero+=`<div class="card"><div class="lab">Inversión del mes</div><div class="big">${money(t.gasto,cur)} <span>de ${money(d.presupuesto,cur)}</span></div>
+      <div class="bar"><i style="width:${Math.min(100,usado*100).toFixed(1)}%"></i>${esHoy?`<b style="left:${(frac*100).toFixed(1)}%"></b>`:''}</div>
+      <div class="barlegend"><span>Usado: <strong class="pink">${num(usado*100)}%</strong></span><span class="${rt[0]}">● ${rt[1]}</span>${esHoy?`<span class="hide-m">Día ${dia} de ${M.dias}</span>`:''}</div></div>`;
+  }else if(montos){
+    hero+=`<div class="card"><div class="lab">Inversión del mes</div><div class="big">${money(t.gasto,cur)}</div><div class="barlegend" style="margin-top:14px"><span>${esHoy?`Día ${dia} de ${M.dias}`:'Mes completo'}</span></div></div>`;
+  }
+  if(d.meta){
+    const av=t.resultados/d.meta,proy=Math.round(t.resultados/frac);
+    hero+=`<div class="card"><div class="lab">Meta del mes: ${num(d.meta)} ${o[2]}</div><div class="big">${num(t.resultados)} <span>${o[1]} recibidos</span></div>
+      <div class="bar"><i class="g" style="width:${Math.min(100,av*100).toFixed(1)}%"></i>${esHoy?`<b style="left:${(frac*100).toFixed(1)}%"></b>`:''}</div>
+      <div class="barlegend"><span>${num(av*100)}% de la meta</span>${esHoy?`<span class="${proy>=d.meta?'ok':'warn'}">${proy>=d.meta?`Cerraríamos en ~${num(proy)} ✓`:`Al ritmo de hoy, ~${num(proy)}`}</span>`:`<span class="${av>=1?'ok':'warn'}">${av>=1?'Meta cumplida ✓':'Meta no alcanzada'}</span>`}</div></div>`;
+  }else{
+    hero+=`<div class="card"><div class="lab">Resultados del mes</div><div class="big">${num(t.resultados)} <span>${o[1]} recibidos</span></div></div>`;
+  }
+  const n=(hero.match(/class="card"/g)||[]).length;
+  const k=(v,l,dl,h)=>`<div class="card kpi"><div class="lab">${l}</div><div class="v">${v}</div>${dl||''}<div class="h">${h}</div></div>`;
+  const kpis=[
+    k(num(t.alcance),'Personas alcanzadas','','Vieron tus anuncios'),
+    k(num(t.impresiones),'Impresiones','','Veces que se mostraron'),
+    k(num(t.clics),'Clics','','Tocaron el anuncio'),
+    k(num(ctr,2)+'%','CTR',delta(ctr,ctrA,false,prev),`De cada 100 que lo ven, ${num(ctr,ctr<1?1:0)} lo tocan`),
+  ];
+  if(montos){kpis.push(k(money(cpc,cur),'Costo por clic',delta(cpc,cpcA,true,prev),'Lo que cuesta cada clic'));kpis.push(k(money(cpr,cur),`Costo por ${o[0]}`,delta(cpr,cprA,true,prev),`Lo que cuesta cada ${o[3]}`))}
+  const camps=d.campanas||[];const avg=camps.reduce((s,c)=>s+c.resultados,0)?camps.reduce((s,c)=>s+(c.gasto||0),0)/camps.reduce((s,c)=>s+c.resultados,0):null;
+  const est=c=>{if(!c.resultados)return ['b','Dando a conocer'];if(!montos||!avg||c.gasto==null)return ['g','Activa'];const x=c.gasto/c.resultados/avg;return x<.85?['g','Muy bien']:x<=1.15?['g','Bien']:['y','Mejorando']};
+  const v=d.ventas;const nota=d.nota&&d.nota.texto;
+  const ventasHtml=v&&(v.ventas||v.ingresos)?`<div class="sales"><div><div class="lab">Ventas del mes</div><div class="v">${num(v.ventas)}</div></div><div><div class="lab">Ingresos</div><div class="v">${money(v.ingresos,cur)}</div></div>${montos&&t.gasto&&v.ingresos?`<div><div class="lab">Retorno</div><div class="v">${num(v.ingresos/t.gasto,1)}×</div></div>`:''}</div>`:'';
+  const lado=nota||ventasHtml?`<div class="card note"><h2>${nota?'Resumen de tu equipo':'Tus ventas'}</h2>${nota?`<div class="av"><i>${esc((d.nota.autor||'C')[0].toUpperCase())}</i>${esc(d.nota.autor||'Collab')} · Collab${d.nota.fecha?', '+new Date(d.nota.fecha).toLocaleDateString('es-PY',{day:'numeric',month:'long'}):''}</div><p>${esc(nota)}</p>`:'<p>Lo que nos informaste este mes.</p>'}${ventasHtml}</div>`:'';
+  $('#app').innerHTML=`<div class="wrap">
+  <header><div class="brand"><img src="${LOGO}" alt="Collab"><div class="sep"></div><div class="client">${esc(d.cliente)}<small>Panel de publicidad</small></div></div>
+   <div class="right"><span class="live"><span class="dot ${fresco?'':'old'}"></span>Actualizado ${ago(d.actualizado)}</span>
+    <select class="pill" id="per" aria-label="Mes">${periodos.map(p=>{const x=mesDe(p);return `<option value="${p}" ${p===d.periodo?'selected':''}>${x.nombre[0].toUpperCase()+x.nombre.slice(1)} ${x.y}</option>`}).join('')}</select>
+    ${DEMO||VER?'':`<div class="menu"><button class="menu-b" id="mb" aria-label="Mi cuenta">${esc((nombre||'?')[0].toUpperCase())}</button>${S.menu?`<div class="menu-l"><div><b>${esc(d.persona)}</b>${esc(d.cliente)}</div><button id="m-pw">Cambiar contraseña</button><button id="m-out">Salir</button></div>`:''}</div>`}</div></header>
+  <h1>${esHoy?`Hola${nombre?' '+esc(nombre):''}, así va tu publicidad este mes`:`Así cerró tu publicidad en ${M.nombre}`}</h1>
+  <p class="sub">Del 1 al ${dia} de ${M.nombre} · Facebook e Instagram</p>
+  ${DEMO?'<div class="banner"><b>Datos de ejemplo.</b> Así ve el cliente su panel. Los números son ficticios.</div>':''}
+  ${VER?'<div class="banner"><b>Vista previa.</b> Estás viendo exactamente lo que ve este cliente.</div>':''}
+  ${!d.conectado?'<div class="card empty" style="margin-top:24px">Todavía estamos conectando tus cuentas publicitarias. En cuanto estén, acá vas a ver todo en tiempo real.</div>':`
+  <div class="hero ${n<2?'one':''}">${hero}</div>
+  <div class="kpis ${kpis.length===4?'k4':''}">${kpis.join('')}</div>
+  <div class="row ${lado?'':'one'}"><div class="card"><div class="ch"><h2>Cómo viene día a día</h2><div class="leg">${montos?'<span><i class="sw"></i>Inversión</span>':''}<span><i class="sw p"></i>${o[1][0].toUpperCase()+o[1].slice(1)}</span></div></div><div id="chart"></div></div>${lado}</div>
+  ${d.campanas?`<div class="card"><div class="ch"><h2>Tus campañas</h2><span class="lab hide-m">Ordenadas por resultados</span></div>
+   ${camps.length?`<table><tr><th>Campaña</th>${montos?'<th class="hide-m">Inversión</th>':''}<th class="hide-m">Clics</th><th>Resultados</th>${montos?'<th>Costo c/u</th>':''}<th class="hide-m">Estado</th></tr>
+   ${camps.map(c=>{const s=est(c);return `<tr><td>${esc(c.nombre)}</td>${montos?`<td class="hide-m">${money(c.gasto,cur)}</td>`:''}<td class="hide-m">${num(c.clics)}</td><td>${c.resultados?num(c.resultados)+' '+(c.resultados===1?o[0]:o[1]):num(c.impresiones)+' impresiones'}</td>${montos?`<td>${c.resultados?money(c.gasto/c.resultados,cur):'—'}</td>`:''}<td class="hide-m"><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table>`:'<div class="empty">Sin campañas con movimiento en este mes.</div>'}</div>`:''}`}
+  <footer><span>Los números se actualizan solos desde Meta, cada hora</span><span>Hecho por Collab · Agencia de marketing</span></footer></div>
+  ${S.modal==='pw'?vClave():''}`;
+  chart();
+  $('#per').onchange=e=>cargar(e.target.value);
+  const mb=$('#mb');if(mb)mb.onclick=()=>{S.menu=!S.menu;render()};
+  const mo=$('#m-out');if(mo)mo.onclick=salir;
+  const mp=$('#m-pw');if(mp)mp.onclick=()=>{S.menu=false;S.modal='pw';S.err='';render()};
+  if(S.modal==='pw')bindClave();
+}
+function chart(){
+  const el=$('#chart');if(!el)return;const d=S.d,M=mesDe(d.periodo);
+  const montos=d.permisos&&d.permisos.montos!==false&&d.total.gasto!=null;
+  const rows=(d.diario||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  if(!rows.length){el.innerHTML='<div class="empty">El detalle por día aparece en la próxima actualización.</div>';return}
+  const mob=el.clientWidth<500,W=Math.max(300,el.clientWidth),H=mob?220:Math.round(Math.min(330,W*.42));
+  const pl=montos?44:16,pr=34,pt=18,pb=28,n=rows.length,bw=(W-pl-pr)/n;
+  const nice=x=>{if(x<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p};
+  const maxs=nice(Math.max(...rows.map(r=>r.gasto||0))*1.1),maxr=nice(Math.max(...rows.map(r=>r.resultados||0))*1.15);
+  const ih=H-pt-pb,sh=v=>v>=1e6?num(v/1e6,v%1e6?1:0)+'M':v>=1e3?num(v/1e3)+'k':num(v);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución diaria">`;
+  for(let i=0;i<=4;i++){const y=pt+ih*(1-i/4);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2a2a33"/>`;
+    if(montos)s+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" class="ax">${sh(maxs*i/4)}</text>`;
+    {const vv=maxr*i/4;s+=`<text x="${W-pr+8}" y="${y+4}" class="ax">${Number.isInteger(vv)?num(vv):num(vv,1)}</text>`}}
+  const step=Math.ceil(n/(mob?8:16));
+  rows.forEach((r,i)=>{const x=pl+i*bw;
+    if(montos){const h=ih*(r.gasto||0)/maxs;s+=`<rect x="${x+bw*.2}" y="${pt+ih-h}" width="${bw*.6}" height="${h}" rx="${Math.min(3,bw*.15)}" fill="#3a3550"><title>${r.fecha}: ${money(r.gasto,d.moneda)}</title></rect>`}
+    if(i%step===0||i===n-1)s+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" class="ax">${+r.fecha.slice(8)}${mob?'':' '+M.nombre.slice(0,3)}</text>`});
+  const pts=rows.map((r,i)=>[pl+i*bw+bw/2,pt+ih*(1-(r.resultados||0)/maxr)]);
+  s+=`<polyline fill="none" stroke="#ff3d7f" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  pts.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${n>20?2.5:3.5}" fill="#ff3d7f" stroke="#17171c" stroke-width="2"><title>${rows[i].fecha}: ${num(rows[i].resultados)}</title></circle>`});
+  const l=pts[pts.length-1];s+=`<text x="${l[0]}" y="${l[1]-10}" text-anchor="middle" class="lbl">${num(rows[n-1].resultados)}</text></svg>`;
+  el.innerHTML=s;
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>S.d&&chart(),150)});
+document.addEventListener('click',e=>{if(S.menu&&!e.target.closest('.menu')){S.menu=false;render()}});
+
+/* ---------- cambiar contraseña ---------- */
+function vClave(){return `<div class="modal" role="dialog" aria-label="Cambiar contraseña"><form class="card" id="pf"><h2>Cambiar contraseña</h2>
+  <label for="p1">Contraseña actual</label><input class="in" id="p1" type="password" autocomplete="current-password" required>
+  <label for="p2">Contraseña nueva (mínimo 8)</label><input class="in" id="p2" type="password" autocomplete="new-password" minlength="8" required>
+  <label for="p3">Repetí la nueva</label><input class="in" id="p3" type="password" autocomplete="new-password" minlength="8" required>
+  ${S.err?`<p class="msg" role="alert">${esc(S.err)}</p>`:''}
+  <div class="acts"><button type="button" class="btn" id="pc">Cancelar</button><button class="btn pri" id="pg" ${S.busy?'disabled':''}>Guardar</button></div></form></div>`}
+function bindClave(){
+  $('#pc').onclick=()=>{S.modal=null;render()};
+  $('#pf').onsubmit=async e=>{e.preventDefault();
+    if($('#p2').value!==$('#p3').value){S.err='Las contraseñas nuevas no coinciden.';render();return}
+    S.busy=true;try{const r=await api('cambiar_clave',{actual:$('#p1').value,nueva:$('#p2').value});S.sesion=r.sesion;localStorage.setItem(KEY,r.sesion);S.modal=null;S.err='';S.busy=false;render();alertaOk('Listo: tu contraseña cambió.')}
+    catch(x){S.busy=false;S.err=x.message;render()}};
+}
+function alertaOk(t){const d=document.createElement('div');d.className='banner';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2b25;border-color:#2c5a45;color:#bff0d8;z-index:20';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+/* ---------- datos de ejemplo (portal.html?demo) ---------- */
+function demo(){
+  const h=new Date(),p=`${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}`,dia=Math.max(1,h.getDate());
+  const gs=[440,450,455,460,462,465,470,468,472,478,481,485,488,490,492,495,497,500,502,505,507,510,512,515,517,520,522,525,527,530,532],rs=[38,41,44,47,45,52,55,50,56,58,57,60,61,59,63,64,62,66,67,65,69,70,68,71,72,70,74,75,73,76,77];
+  const diario=gs.slice(0,dia).map((g,i)=>({fecha:`${p}-${String(i+1).padStart(2,'0')}`,gasto:g*1000,resultados:rs[i],clics:rs[i]*14}));
+  const G=diario.reduce((s,x)=>s+x.gasto,0),R=diario.reduce((s,x)=>s+x.resultados,0),K=Math.round(G/672);
+  const sp=[.43,.31,.16,.1],rp=[.54,.29,.17,0];
+  return {persona:'Laura Benítez',cliente:'Café Aurora',permisos:{montos:true,campanas:true,ventas:true},periodo:p,periodos:[p],conectado:true,actualizado:new Date(Date.now()-12*60e3).toISOString(),moneda:'PYG',objetivo:'mensajes',meta:1500,presupuesto:15000000,
+    total:{gasto:G,impresiones:Math.round(K/0.022),clics:K,resultados:R,alcance:Math.round(K/0.0696)},anterior:{gasto:13900000,impresiones:880000,clics:18900,resultados:1180,alcance:240000},diario,
+    campanas:['Desayunos · WhatsApp','Promo Navidad · Tortas','Almuerzos ejecutivos','Video de marca'].map((nm,i)=>({nombre:nm,gasto:Math.round(G*sp[i]),clics:Math.round(K*sp[i]),impresiones:Math.round(K/0.022*sp[i]),resultados:Math.round(R*rp[i])})),
+    ventas:{ventas:Math.round(R*.42),ingresos:Math.round(R*.42)*68000},nota:{texto:'Muy buena semana: cada vez más gente escribe por WhatsApp y cada mensaje sale más barato que el mes pasado.\n\n• A Desayunos, que es la que mejor funciona, le pasamos más presupuesto.\n• Esta semana lanzamos fotos nuevas para la promo de Tortas.\n• Te pedimos cargar las ventas cerradas para medir cuánto vuelve.',autor:'Angie',fecha:new Date().toISOString()}};
+}
+
+/* ---------- arranque ---------- */
+if(DEMO||VER||S.sesion)cargar();else vLogin();
+</script>
+</body>
+</html>
