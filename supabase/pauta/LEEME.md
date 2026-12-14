@@ -43,6 +43,19 @@ Volver a desplegar `pauta-sync` desde main. En Base, tocar el nombre del cliente
 resultados según cada campaña, alcance, CPM, CPC, CTR, comparación con el período anterior, día por día, conjuntos, ranking de anuncios,
 plataformas, ubicaciones y edad/género. El objetivo de la cuenta puede quedar en "Automático".
 
+## 4f. Alertas por mail, informes automáticos, Collab IA, Google y TikTok
+1. Correr `07_alertas_reportes.sql` (reemplazar PEGAR_CLAVE_ROBOT 2 veces por la clave del robot).
+2. Secretos nuevos en Edge Functions > Secrets:
+   - `RESEND_API_KEY` (cuenta gratis en resend.com > API Keys)
+   - `ALERTAS_EMAIL` (a quién llegan las alertas; varios separados por coma)
+   - `ALERTAS_FROM` (opcional; hasta verificar el dominio collabpy.com en Resend, solo llega al mail de la cuenta de Resend)
+   - `ANTHROPIC_API_KEY` (la misma de Collab IA del portal)
+3. Volver a desplegar `pauta-sync` desde main.
+4. Google Ads / TikTok: conectar la cuenta en Windsor.ai y después en Base (Pauta > Cuentas, elegir la red).
+
+Las alertas salen con cada actualización horaria (cada una se avisa una sola vez). El resumen semanal sale los lunes 8:00 y el informe mensual en PDF el día 1 a las 8:30.
+Para probar a mano: llamar a pauta-sync con `{"tarea":"alertas"}`, `{"tarea":"semanal"}` o `{"tarea":"mensual"}`.
+
 ## 5. Probar
 En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
 
