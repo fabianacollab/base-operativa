@@ -35,6 +35,9 @@ Correr `04_permisos.sql` en el SQL Editor. Hace que el rol **Pauta** de la ficha
 Pegar `05_historial.sql` en SQL Editor > Run. Crea `pauta_dia` (cada campaña día por día), la función `pauta_rango`, la tabla `pauta_anuncios` (estado de cada anuncio y motivo de rechazo) y la marca `historial` en cada cuenta.
 Después re-desplegar `pauta-sync` con el código de `supabase/functions/pauta-sync/index.ts`. La primera actualización de cada cuenta trae el último año; las siguientes, el mes pasado y el actual.
 
+## 4d. Resultado por campaña (una vez)
+Pegar `06_tipo_resultado.sql` en SQL Editor > Run y re-desplegar `pauta-sync`. Cada campaña cuenta su propio resultado (registros, visitas, mensajes…), como en el Administrador de anuncios; la cuenta muestra el total de cada tipo.
+
 ## 5. Probar
 En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
 

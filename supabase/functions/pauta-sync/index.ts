@@ -25,6 +25,30 @@ const ACCIONES: Record<string, string[]> = {
   visitas: ["landing_page_view", "link_click"],
 };
 
+// Qué resultado cuenta cada campaña según su objetivo en Meta (como la columna "Resultados" del Administrador).
+// Se toma el primero de la lista que tenga datos; el objetivo principal de la cuenta va primero si corresponde.
+const POR_OBJETIVO: Record<string, string[]> = {
+  OUTCOME_TRAFFIC: ["visitas"], LINK_CLICKS: ["visitas"],
+  OUTCOME_LEADS: ["leads", "registros", "turnos", "mensajes", "llamadas"], LEAD_GENERATION: ["leads", "registros", "turnos", "mensajes", "llamadas"],
+  OUTCOME_SALES: ["ventas", "registros", "leads", "mensajes"], CONVERSIONS: ["ventas", "registros", "leads", "mensajes"],
+  OUTCOME_ENGAGEMENT: ["mensajes", "llamadas", "leads"], MESSAGES: ["mensajes"],
+};
+type Accion = { action_type: string; value: string };
+function elegirTipo(objMeta: unknown, acciones: Accion[] | undefined, principal: string): string {
+  const lista = POR_OBJETIVO[String(objMeta || "").toUpperCase()];
+  const cand = lista
+    ? (lista.includes(principal) ? [principal, ...lista.filter((t) => t !== principal)] : lista)
+    : [principal, ...Object.keys(ACCIONES).filter((t) => t !== principal && t !== "visitas")];
+  for (const t of cand) if (ACCIONES[t] && resultados(acciones, ACCIONES[t]) > 0) return t;
+  return lista ? lista[0] : principal;
+}
+// Suma las acciones de varias filas (para decidir el tipo de una campaña con todo su historial).
+function sumarAcciones(filas: Fila[]): Accion[] {
+  const t: Record<string, number> = {};
+  for (const f of filas) for (const a of (f.actions as Accion[] | undefined) || []) t[a.action_type] = (t[a.action_type] || 0) + (Number(a.value) || 0);
+  return Object.entries(t).map(([action_type, v]) => ({ action_type, value: String(v) }));
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-pauta-key, x-client-info",
@@ -101,24 +125,24 @@ function motivo(fb: unknown): string | null {
 }
 
 // Anuncios con movimiento en los últimos 90 días: estado, motivo de rechazo y números del mes en curso.
-async function anuncios(c: Fila, act: string, tipos: string[], wkey: string, token: string, d90: string, mes: string, hoy: string): Promise<Fila[]> {
+async function anuncios(c: Fila, act: string, tipoDe: (campana: string, objetivo: unknown, acc: Accion[] | undefined) => string, wkey: string, token: string, d90: string, mes: string, hoy: string): Promise<Fila[]> {
   const ahora = new Date().toISOString();
-  type Ad = { id: string; nombre?: unknown; campana_id?: unknown; campana?: unknown; conjunto_id?: unknown; conjunto?: unknown; estado?: unknown; estado_conjunto?: unknown; estado_campana?: unknown; fb?: unknown; creado?: unknown; miniatura?: unknown };
+  type Ad = { id: string; nombre?: unknown; campana_id?: unknown; campana?: unknown; objetivo?: unknown; conjunto_id?: unknown; conjunto?: unknown; estado?: unknown; estado_conjunto?: unknown; estado_campana?: unknown; fb?: unknown; creado?: unknown; miniatura?: unknown };
   let lista: Ad[], numeros: Fila[];
   if (wkey) {
     const [l, n] = await Promise.all([
-      windsor(wkey, act, ["ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign", "effective_status", "adset_effective_status", "campaign_effective_status", "ad_review_feedback", "ad_created_time", "thumbnail_url"], d90, hoy),
+      windsor(wkey, act, ["ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign", "campaign_objective", "effective_status", "adset_effective_status", "campaign_effective_status", "ad_review_feedback", "ad_created_time", "thumbnail_url"], d90, hoy),
       windsor(wkey, act, ["ad_id"], mes, hoy),
     ]);
-    lista = l.filter((x) => x.ad_id).map((x) => ({ id: String(x.ad_id), nombre: x.ad_name, campana_id: x.campaign_id, campana: x.campaign, conjunto_id: x.adset_id, conjunto: x.adset_name, estado: x.effective_status, estado_conjunto: x.adset_effective_status, estado_campana: x.campaign_effective_status, fb: x.ad_review_feedback, creado: x.ad_created_time, miniatura: x.thumbnail_url }));
+    lista = l.filter((x) => x.ad_id).map((x) => ({ id: String(x.ad_id), nombre: x.ad_name, campana_id: x.campaign_id, campana: x.campaign, objetivo: x.campaign_objective, conjunto_id: x.adset_id, conjunto: x.adset_name, estado: x.effective_status, estado_conjunto: x.adset_effective_status, estado_campana: x.campaign_effective_status, fb: x.ad_review_feedback, creado: x.ad_created_time, miniatura: x.thumbnail_url }));
     numeros = n;
   } else {
     const [l, n] = await Promise.all([
-      graph(`${act}/ads`, { fields: "id,name,effective_status,ad_review_feedback,created_time,updated_time,adset{id,name,effective_status},campaign{id,name,effective_status},creative{thumbnail_url}", limit: "200" }, token),
+      graph(`${act}/ads`, { fields: "id,name,effective_status,ad_review_feedback,created_time,updated_time,adset{id,name,effective_status},campaign{id,name,effective_status,objective},creative{thumbnail_url}", limit: "200" }, token),
       graph(`${act}/insights`, { level: "ad", time_range: JSON.stringify({ since: mes, until: hoy }), fields: "ad_id,spend,impressions,clicks,actions", limit: "500" }, token),
     ]);
     // deno-lint-ignore no-explicit-any
-    lista = (l as any[]).filter((x) => String(x.updated_time || x.created_time || "").slice(0, 10) >= d90).map((x) => ({ id: String(x.id), nombre: x.name, campana_id: x.campaign?.id, campana: x.campaign?.name, conjunto_id: x.adset?.id, conjunto: x.adset?.name, estado: x.effective_status, estado_conjunto: x.adset?.effective_status, estado_campana: x.campaign?.effective_status, fb: x.ad_review_feedback, creado: x.created_time, miniatura: x.creative?.thumbnail_url }));
+    lista = (l as any[]).filter((x) => String(x.updated_time || x.created_time || "").slice(0, 10) >= d90).map((x) => ({ id: String(x.id), nombre: x.name, campana_id: x.campaign?.id, campana: x.campaign?.name, objetivo: x.campaign?.objective, conjunto_id: x.adset?.id, conjunto: x.adset?.name, estado: x.effective_status, estado_conjunto: x.adset?.effective_status, estado_campana: x.campaign?.effective_status, fb: x.ad_review_feedback, creado: x.created_time, miniatura: x.creative?.thumbnail_url }));
     numeros = n;
   }
   const porAd: Record<string, Fila> = {};
@@ -127,12 +151,13 @@ async function anuncios(c: Fila, act: string, tipos: string[], wkey: string, tok
   return lista.filter((a) => !vistos.has(a.id) && vistos.add(a.id)).map((a) => {
     const x = porAd[a.id];
     const t = (v: unknown) => (v == null || v === "" ? null : String(v));
+    const tipo = tipoDe(String(a.campana_id || ""), a.objetivo, x?.actions as Accion[] | undefined);
     return {
       cuenta_id: c.cuenta_id, ad_id: a.id, nombre: t(a.nombre), campana_id: t(a.campana_id), campana: t(a.campana), conjunto_id: t(a.conjunto_id), conjunto: t(a.conjunto),
       estado: t(a.estado), estado_conjunto: t(a.estado_conjunto), estado_campana: t(a.estado_campana), motivo: motivo(a.fb),
       creado: a.creado ? new Date(String(a.creado).replace(/([+-]\d{2})(\d{2})$/, "$1:$2")).toISOString() : null, miniatura: t(a.miniatura),
       gasto: Number(x?.spend) || 0, impresiones: Number(x?.impressions) || 0, clics: Number(x?.clicks) || 0,
-      resultados: resultados(x?.actions as never, tipos), actualizado: ahora,
+      tipo, resultados: resultados(x?.actions as never, ACCIONES[tipo] || []), actualizado: ahora,
     };
   });
 }
@@ -203,14 +228,18 @@ Deno.serve(async (req) => {
 
   const lotes = async (tabla: string, filas: Fila[]) => {
     for (let i = 0; i < filas.length; i += 500) {
-      const { error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500));
+      let { error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500));
+      // Si todavía no se corrió 06_tipo_resultado.sql no existen "tipo" ni "desglose": se guarda sin ellas.
+      if (e && /tipo|desglose/i.test(e.message)) ({ error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500).map(({ tipo: _t, desglose: _d, ...f }) => f)));
       if (e) throw new Error(`${tabla}: ${e.message}`);
     }
   };
 
   for (const c of cuentas || []) {
     const act = String(c.cuenta_id).startsWith("act_") ? c.cuenta_id : `act_${c.cuenta_id}`;
-    const tipos = c.accion ? [c.accion] : ACCIONES[c.objetivo] || ACCIONES.mensajes;
+    const principal = ACCIONES[c.objetivo] ? c.objetivo : "mensajes";
+    // Si la cuenta tiene una acción forzada (columna "accion"), todas las campañas cuentan esa.
+    const accionesDe = (tipo: string) => (c.accion ? [c.accion] : ACCIONES[tipo] || []);
     // La primera vez (o si cambió el objetivo) trae el último año; después, el mes pasado y el actual.
     const completo = c.historial !== true;
     const desde = completo ? inicioMes(12) : inicioMes(1);
@@ -219,8 +248,8 @@ Deno.serve(async (req) => {
       if (wkey) {
         [mesCta, mesCamp, diaCamp] = await Promise.all([
           windsor(wkey, act, ["year_month"], desde, hoyS),
-          windsor(wkey, act, ["year_month", "campaign_id", "campaign"], desde, hoyS),
-          windsor(wkey, act, ["date", "campaign_id", "campaign"], desde, hoyS),
+          windsor(wkey, act, ["year_month", "campaign_id", "campaign", "campaign_objective"], desde, hoyS),
+          windsor(wkey, act, ["date", "campaign_id", "campaign", "campaign_objective"], desde, hoyS),
         ]);
         if (!mesCta.length && !diaCamp.length && !(await windsor(wkey, act, ["account_name"], inicioMes(0), hoyS)).length)
           throw new Error("Windsor.ai no trae datos de esta cuenta. Si tuvo gasto, revisar en Windsor.ai que la cuenta " + act.replace(/^act_/, "") + " esté conectada y tildada.");
@@ -230,27 +259,52 @@ Deno.serve(async (req) => {
         const rango = { time_range: JSON.stringify({ since: desde, until: hoyS }), fields: "spend,impressions,clicks,ctr,frequency,reach,actions", limit: "500" };
         [mesCta, mesCamp, diaCamp] = await Promise.all([
           graph(`${act}/insights`, { ...rango, level: "account", time_increment: "monthly" }, token),
-          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "monthly", fields: rango.fields + ",campaign_id,campaign_name" }, token),
-          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "1", fields: "spend,impressions,clicks,actions,campaign_id,campaign_name" }, token),
+          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "monthly", fields: rango.fields + ",campaign_id,campaign_name,objective" }, token),
+          graph(`${act}/insights`, { ...rango, level: "campaign", time_increment: "1", fields: "spend,impressions,clicks,actions,campaign_id,campaign_name,objective" }, token),
         ]);
       }
       const ahora = new Date().toISOString();
-      const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined, per: string) => ({
+      // Tipo de resultado de cada campaña (registros, visitas, mensajes…), decidido con todo lo traído.
+      const tipoCamp: Record<string, string> = {};
+      const objCamp: Record<string, unknown> = {};
+      for (const k of [...mesCamp, ...diaCamp]) if (k.campaign_id && (k.campaign_objective || k.objective)) objCamp[String(k.campaign_id)] = k.campaign_objective || k.objective;
+      for (const id of new Set(mesCamp.map((k) => String(k.campaign_id || "")).filter(Boolean)))
+        tipoCamp[id] = c.accion ? principal : elegirTipo(objCamp[id], sumarAcciones(mesCamp.filter((k) => String(k.campaign_id) === id)), principal);
+      const tipoDe = (id: string, obj: unknown, acc: Accion[] | undefined) =>
+        tipoCamp[id] || (tipoCamp[id] = c.accion ? principal : elegirTipo(obj ?? objCamp[id], acc, principal));
+      const fila = (nivel: string, id: string, nombre: string, x: Fila | undefined, per: string, tipo = principal) => ({
         cuenta_id: c.cuenta_id, periodo: per, nivel, item_id: id, nombre,
         gasto: Number(x?.spend) || 0,
         impresiones: Number(x?.impressions) || 0,
         clics: Number(x?.clicks) || 0,
         ctr: x?.ctr != null ? Number(x.ctr) : null,
         frecuencia: x?.frequency != null ? Number(x.frequency) : null,
-        resultados: resultados(x?.actions as never, tipos),
+        resultados: resultados(x?.actions as never, accionesDe(tipo)),
+        tipo,
         alcance: x?.reach != null ? Number(x.reach) : null,
         actualizado: ahora,
-      });
+      } as Fila);
       const perDe = (x: Fila) => String(x.date_start || "").slice(0, 7);
       // Totales por mes (cuenta y campañas). El mes actual siempre tiene su fila, aunque esté en cero.
-      const filas = mesCta.filter((x) => perDe(x)).map((x) => fila("cuenta", act, c.cliente, x, perDe(x)));
-      if (!filas.some((f) => f.periodo === periodo)) filas.push(fila("cuenta", act, c.cliente, undefined, periodo));
-      filas.push(...mesCamp.filter((k) => k.campaign_id && perDe(k)).map((k) => fila("campana", String(k.campaign_id), String(k.campaign_name), k, perDe(k))));
+      const camps = mesCamp.filter((k) => k.campaign_id && perDe(k)).map((k) => {
+        const id = String(k.campaign_id);
+        return fila("campana", id, String(k.campaign_name), k, perDe(k), tipoDe(id, k.campaign_objective || k.objective, k.actions as Accion[]));
+      });
+      // Fila de la cuenta: "resultados" = los del objetivo principal; "desglose" = cada tipo por separado.
+      const cuentaFila = (x: Fila | undefined, per: string) => {
+        const f = fila("cuenta", act, c.cliente, x, per);
+        const cs = camps.filter((k) => k.periodo === per);
+        if (cs.length) {
+          const d: Record<string, number> = {};
+          for (const k of cs) if (Number(k.resultados)) d[k.tipo as string] = (d[k.tipo as string] || 0) + Number(k.resultados);
+          f.desglose = d;
+          f.resultados = d[principal] || 0;
+        }
+        return f;
+      };
+      const filas = mesCta.filter((x) => perDe(x)).map((x) => cuentaFila(x, perDe(x)));
+      if (!filas.some((f) => f.periodo === periodo)) filas.push(cuentaFila(undefined, periodo));
+      filas.push(...camps);
       try { await lotes("pauta_metricas", filas); }
       catch (e1) {
         // Si todavía no se corrió supabase/portal/03_portal.sql no existe la columna "alcance": se guarda sin ella.
@@ -258,16 +312,20 @@ Deno.serve(async (req) => {
         await lotes("pauta_metricas", filas.map(({ alcance: _a, ...f }) => f));
       }
       // Día por día: por campaña (para elegir cualquier período) y total de la cuenta (gráfico del portal).
-      const dias = diaCamp.filter((d) => d.date_start && d.campaign_id).map((d) => ({
-        cuenta_id: c.cuenta_id, fecha: String(d.date_start).slice(0, 10), item_id: String(d.campaign_id), nombre: String(d.campaign_name || ""),
-        gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,
-        resultados: resultados(d.actions as never, tipos), actualizado: ahora,
-      }));
+      const dias = diaCamp.filter((d) => d.date_start && d.campaign_id).map((d) => {
+        const tipo = tipoDe(String(d.campaign_id), d.campaign_objective || d.objective, d.actions as Accion[]);
+        return {
+          cuenta_id: c.cuenta_id, fecha: String(d.date_start).slice(0, 10), item_id: String(d.campaign_id), nombre: String(d.campaign_name || ""),
+          gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,
+          resultados: resultados(d.actions as never, accionesDe(tipo)), tipo, actualizado: ahora,
+        };
+      });
       const porDia: Record<string, Fila> = {};
       for (const d of dias) {
         const x = (porDia[d.fecha] ||= { cuenta_id: c.cuenta_id, fecha: d.fecha, gasto: 0, impresiones: 0, clics: 0, resultados: 0, actualizado: ahora }) as Record<string, number | string>;
         x.gasto = (x.gasto as number) + d.gasto; x.impresiones = (x.impresiones as number) + d.impresiones;
-        x.clics = (x.clics as number) + d.clics; x.resultados = (x.resultados as number) + d.resultados;
+        x.clics = (x.clics as number) + d.clics;
+        if (d.tipo === principal) x.resultados = (x.resultados as number) + d.resultados; // el gráfico muestra el objetivo principal
       }
       let sinDia = false;
       try { await lotes("pauta_dia", dias); } catch { sinDia = true; /* falta correr 05_historial.sql */ }
@@ -275,7 +333,7 @@ Deno.serve(async (req) => {
       // Anuncios: si falla (o falta la tabla) no frena el resto.
       let ads = 0;
       try {
-        const lista = await anuncios(c, act, tipos, wkey, token, ymd(new Date(py.getTime() - 89 * 864e5)), inicioMes(0), hoyS);
+        const lista = await anuncios(c, act, tipoDe, wkey, token, ymd(new Date(py.getTime() - 89 * 864e5)), inicioMes(0), hoyS);
         await lotes("pauta_anuncios", lista);
         ads = lista.length;
       } catch (e3) { console.log("anuncios", c.cliente, (e3 as Error).message); }
