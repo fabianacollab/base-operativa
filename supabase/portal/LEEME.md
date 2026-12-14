@@ -25,6 +25,14 @@ Supabase → **Edge Functions** → `pauta-sync` → **Code**: reemplazar todo p
 2. Copiar el mensaje para WhatsApp (trae enlace, mail y contraseña).
 3. Tocar **Ver como cliente** para ver exactamente lo que ve.
 
+## 5. Collab IA, idiomas, modo claro y anuncios (actualización)
+1. Correr `04_collab_ia.sql` en el SQL Editor (guarda las preguntas y limita a 40 por persona por día).
+2. Volver a desplegar la función `portal` con el `index.ts` nuevo (Verify JWT sigue apagado).
+3. Para que Collab IA responda: crear una clave en https://platform.claude.com (API keys), cargarle crédito, y agregarla en Supabase → Edge Functions → Secrets como `ANTHROPIC_API_KEY`.
+   - Usa el modelo **Claude Haiku 5.5** (el más barato: alrededor de US$ 0,0005 por pregunta). Para cambiarlo, agregar el secreto `COLLAB_IA_MODELO` (por ejemplo `claude-opus-5-5`).
+   - Para cambiar el máximo de preguntas por día, agregar `COLLAB_IA_LIMITE`.
+4. Anuncios y períodos usan lo que trae el robot (`supabase/pauta/05_historial.sql`, del módulo Pauta).
+
 ## Seguridad
 - Los clientes **no son usuarios de Base**: no entran en `members` ni en Supabase Auth, así que nunca pueden ver tareas, finanzas ni nada interno.
 - La contraseña se guarda cifrada (bcrypt). Nadie la puede leer, ni Dirección: si se la olvidan se genera una nueva.
