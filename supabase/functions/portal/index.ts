@@ -187,9 +187,16 @@ Deno.serve(async (req) => {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const { data: u } = await db.auth.getUser(jwt);
       if (!u?.user) return json({ error: "No autorizado" }, 401);
-      const { data: m } = await db.from("members").select("role,active,name,email").eq("uid", u.user.id).maybeSingle();
-      if (!m || m.active === false || !["direccion", "pauta"].includes(m.role)) return json({ error: "No autorizado" }, 403);
-      const esDir = m.role === "direccion";
+      // Permiso: Dirección o rol Pauta (el rol Pauta vive en la ficha del equipo; ver supabase/pauta/04_permisos.sql).
+      let rol: string | null = null;
+      const r = await db.rpc("pauta_permiso", { p_uid: u.user.id });
+      if (!r.error) rol = r.data || null;
+      else {
+        const { data: m } = await db.from("members").select("role,active").eq("uid", u.user.id).maybeSingle();
+        rol = m && m.active !== false && ["direccion", "pauta"].includes(m.role) ? m.role : null;
+      }
+      if (!rol) return json({ error: "No autorizado" }, 403);
+      const esDir = rol === "direccion";
       const soloDir = () => json({ error: "Solo Dirección puede manejar los accesos de clientes." }, 403);
 
       if (accion === "admin_lista") {

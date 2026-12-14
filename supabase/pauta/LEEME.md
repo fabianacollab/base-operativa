@@ -28,6 +28,9 @@ Supabase → **Edge Functions** → **Secrets** → agregar:
 1. Supabase → **Database** → **Extensions**: activar `pg_cron` y `pg_net`.
 2. Abrir `02_programar.sql`, reemplazar `PEGAR_CLAVE_ROBOT` por la misma `PAUTA_CRON_KEY` y correrlo en el SQL Editor.
 
+## 4b. Arreglo de permisos (una vez)
+Correr `04_permisos.sql` en el SQL Editor. Hace que el rol **Pauta** de la ficha del equipo tenga acceso (antes solo Dirección).
+
 ## 5. Probar
 En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
 
