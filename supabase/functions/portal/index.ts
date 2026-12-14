@@ -261,19 +261,21 @@ function sinPlata(m: Fila | null): Fila | null {
 function unir(ms: Fila[]): Fila {
   if (ms.length === 1) return ms[0];
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  let gasto = 0, imp = 0, clics = 0, enlace = 0, valor = 0, alc = 0, conAlc = true;
+  let gasto = 0, imp = 0, clics = 0, enlace = 0, valor = 0, alc = 0, conAlc = false;
   const res: Record<string, number> = {}, gt: Record<string, number> = {}, acc: Record<string, number> = {};
   for (const m of ms) {
     gasto += Number(m.gasto) || 0; imp += Number(m.impresiones) || 0; clics += Number(m.clics) || 0;
     enlace += Number(m.clics_enlace) || 0; valor += Number(m.valor_compras) || 0;
-    if (m.alcance == null) conAlc = false; else alc += Number(m.alcance) || 0;
+    if (m.alcance != null) { conAlc = true; alc += Number(m.alcance) || 0; }
     for (const [t, n] of Object.entries(m.resultados || {})) { res[t] = (res[t] || 0) + (Number(n) || 0); gt[t] = (gt[t] || 0) + (Number(m.costo_tipo?.[t]) || 0) * (Number(n) || 0); }
     for (const [t, n] of Object.entries(m.acciones || {})) acc[t] = (acc[t] || 0) + (Number(n) || 0);
   }
   const tipo = Object.entries(gt).sort((x, y) => y[1] - x[1])[0]?.[0] || Object.keys(res)[0] || "";
+  // Alcance y frecuencia: solo las redes que los informan (Google y TikTok no).
   const alcance = conAlc && alc ? alc : null;
+  const impAlc = ms.filter((m) => m.alcance != null).reduce((t, m) => t + (Number(m.impresiones) || 0), 0);
   return {
-    gasto, impresiones: imp, alcance, frecuencia: alcance ? r2(imp / alcance) : null, clics, clics_enlace: enlace,
+    gasto, impresiones: imp, alcance, frecuencia: alcance ? r2(impAlc / alcance) : null, clics, clics_enlace: enlace,
     ctr: imp ? r2(clics / imp * 100) : null, ctr_enlace: imp ? r2(enlace / imp * 100) : null,
     cpm: imp ? gasto / imp * 1000 : null, cpc: clics ? gasto / clics : null, cpc_enlace: enlace ? gasto / enlace : null,
     valor_compras: valor, roas: gasto && valor ? r2(valor / gasto) : null, resultados: res,
