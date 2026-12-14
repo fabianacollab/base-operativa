@@ -2444,7 +2444,7 @@ const poUrl=()=>new URL('portal.html',location.href).href.split('?')[0];
 async function poLoad(){
   if(!window.BO||!BO.portal){S.po.state='missing';return}
   S.po.state='loading';
-  try{const r=await BO.portal('admin_lista');Object.assign(S.po,{accesos:r.accesos||[],notas:r.notas||[],dir:!!r.dir,state:'ok',err:''})}
+  try{const r=await BO.portal('admin_lista');Object.assign(S.po,{accesos:r.accesos||[],notas:r.notas||[],ia:r.ia||null,dir:!!r.dir,state:'ok',err:''})}
   catch(e){S.po.state=e.code==='missing'||/portal_accesos|does not exist|schema cache/i.test(e.message||'')?'missing':'error';S.po.err=(e&&e.message)||''}
   if(S.view==='portal')render();
 }
@@ -2483,7 +2483,9 @@ function vPortal(){
   const notas=`<section class="panel pz-sec" aria-labelledby="po-t3"><div class="ph"><h3 id="po-t3" class="sec-h">Mensaje del equipo para cada cliente</h3><span class="hint">Aparece en su panel como "Resumen de tu equipo"</span></div>
    ${conNota.length?conNota.map(c=>{const x=S.po.notas.find(z=>z.client_id===c.id)||{};return `<div class="po-nota"><div class="cn"><b>${esc(c.name)}</b>${x.actualizado?`<div class="hint">${esc(x.autor||'')} · ${pzAgo(x.actualizado)}</div>`:'<div class="hint">Sin mensaje</div>'}</div><textarea class="in" id="po-n-${c.id}" maxlength="1500" placeholder="Ej. Muy buena semana: bajó el costo por mensaje. Le pasamos más presupuesto a Desayunos.">${esc(x.texto||'')}</textarea><button class="btn" data-act="po-nota" data-id="${c.id}">Guardar</button></div>`}).join(''):'<div class="empty">Aparecen acá los clientes con acceso o con cuenta de Meta conectada</div>'}</section>`;
   if(S.pz&&S.pz.state==='idle')setTimeout(pzLoad,0);
-  return head+crear+lista+notas;
+  const ia=S.po.ia?`<section class="panel pz-sec" aria-labelledby="po-t4"><div class="ph"><h3 id="po-t4" class="sec-h">Lo que preguntan a Collab IA</h3><span class="hint">Últimas 30 preguntas de tus clientes</span></div>
+   ${S.po.ia.length?S.po.ia.map(q=>{const ac=S.po.accesos.find(x=>x.id===q.acceso_id);const cl=S.clients.find(c=>c.id===q.client_id);return `<div class="po-nota"><div class="cn"><b>${esc(cl?cl.name:(ac&&ac.cliente)||'')}</b><div class="hint">${esc(ac?ac.nombre:'')} · ${pzAgo(q.creado)}</div></div><div><b>${esc(q.pregunta)}</b><div class="hint" style="white-space:pre-line;margin-top:4px">${esc(q.respuesta||'')}</div></div><span></span></div>`}).join(''):'<div class="empty">Todavía nadie le preguntó nada a Collab IA</div>'}</section>`:'';
+  return head+crear+lista+notas+ia;
 }
 async function poAct(a,id,el){
   const v=x=>{const e=document.getElementById(x);return e?e.value.trim():''};
