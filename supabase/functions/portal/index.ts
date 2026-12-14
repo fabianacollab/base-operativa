@@ -123,7 +123,7 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     ids.length && per.campanas ? db.from("pauta_anuncios").select("*").in("cuenta_id", ids) : vacio,
   ]);
 
-  let tot: Fila, ant: Fila, campRows: Fila[] | null = null, ventas: Fila | null = null;
+  let tot: Fila, ant: Fila, campRows: Fila[] | null = null, ventas: Fila | null = null, cuentaRows: Fila[] = [];
   if (esRango) {
     const largo = diasEntre(desde, hasta) + 1;
     const [r1, r0] = await Promise.all([
@@ -146,7 +146,8 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
       cs.length ? db.from("pauta_ventas").select("*").in("cuenta", cs.map((c) => c.id)).eq("periodo", periodo) : vacio,
     ]);
     const m = (met.data || []) as Fila[];
-    tot = suma(m.filter((x) => x.nivel === "cuenta"));
+    cuentaRows = m.filter((x) => x.nivel === "cuenta");
+    tot = suma(cuentaRows);
     ant = suma((prev.data || []) as Fila[]);
     campRows = m.filter((x) => x.nivel === "campana");
     ventas = ((ven.data || []) as Fila[]).reduce((s, v) => ({ ventas: s.ventas + (Number(v.ventas) || 0), ingresos: s.ingresos + (Number(v.ingresos) || 0) }), { ventas: 0, ingresos: 0 });
@@ -166,7 +167,7 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     const lista = ((ads.data || []) as Fila[])
       .map((x) => ({ x, estado: estadoAnuncio(x.estado) }))
       .filter((y) => y.estado)
-      .map(({ x, estado }) => sinMontos({ id: x.ad_id, nombre: x.nombre, campana: x.campana, campana_id: x.campana_id, conjunto: x.conjunto, estado, motivo: estado === "rechazado" ? x.motivo || null : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, resultados: Number(x.resultados) || 0 }));
+      .map(({ x, estado }) => sinMontos({ id: x.ad_id, nombre: x.nombre, tipo: x.tipo || null, campana: x.campana, campana_id: x.campana_id, conjunto: x.conjunto, estado, motivo: estado === "rechazado" ? x.motivo || null : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, resultados: Number(x.resultados) || 0 }));
     const orden: Record<string, number> = { rechazado: 0, activo: 1, revision: 2, pausado: 3, otro: 4 };
     lista.sort((p, q) => orden[p.estado] - orden[q.estado] || (q.resultados - p.resultados) || (q.clics - p.clics));
     const conteo: Record<string, number> = { activo: 0, revision: 0, pausado: 0, rechazado: 0 };
@@ -177,6 +178,11 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
   for (const l of (anuncios?.lista || []) as Fila[]) if (l.estado === "activo" && l.campana_id) activosPorCampana[l.campana_id] = (activosPorCampana[l.campana_id] || 0) + 1;
   if (anuncios) for (const l of anuncios.lista as Fila[]) delete l.campana_id;
 
+  // Resultados por tipo (mensajes, registros, visitas…), si el robot ya los separa.
+  let desglose: Record<string, number> | null = null;
+  const sumar = (k: string, v: unknown) => { const n = Number(v) || 0; if (!n || !k) return; desglose ||= {}; desglose[k] = (desglose[k] || 0) + n; };
+  if (esRango) for (const r of campRows || []) sumar(String(r.tipo || ""), r.resultados);
+  else for (const r of cuentaRows) if (r.desglose && typeof r.desglose === "object") for (const [k, v] of Object.entries(r.desglose)) sumar(k, v);
   const c0 = cs[0] || {};
   return {
     persona: a.nombre,
@@ -198,9 +204,10 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     campanas: per.campanas && campRows
       ? campRows.filter((x) => Number(x.gasto) > 0 || Number(x.impresiones) > 0)
         .sort((x, y) => (Number(y.resultados) || 0) - (Number(x.resultados) || 0))
-        .map((x) => sinMontos({ nombre: x.nombre, anuncios: anuncios ? activosPorCampana[String(x.item_id)] || 0 : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, ctr: x.ctr != null ? Number(x.ctr) : null, frecuencia: x.frecuencia != null ? Number(x.frecuencia) : null, resultados: Number(x.resultados) || 0 }))
+        .map((x) => sinMontos({ nombre: x.nombre, tipo: x.tipo || null, anuncios: anuncios ? activosPorCampana[String(x.item_id)] || 0 : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, ctr: x.ctr != null ? Number(x.ctr) : null, frecuencia: x.frecuencia != null ? Number(x.frecuencia) : null, resultados: Number(x.resultados) || 0 }))
       : null,
     anuncios,
+    desglose,
     ventas: per.ventas ? ventas : null,
     nota: nota.data ? { texto: nota.data.texto, autor: nota.data.autor, fecha: nota.data.actualizado } : null,
   };
