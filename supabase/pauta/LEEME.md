@@ -38,6 +38,11 @@ Después re-desplegar `pauta-sync` con el código de `supabase/functions/pauta-s
 ## 4d. Resultado por campaña (una vez)
 Pegar `06_tipo_resultado.sql` en SQL Editor > Run y re-desplegar `pauta-sync`. Cada campaña cuenta su propio resultado (registros, visitas, mensajes…), como en el Administrador de anuncios; la cuenta muestra el total de cada tipo.
 
+## 4e. Informe completo por cliente (sin SQL)
+Volver a desplegar `pauta-sync` desde main. En Base, tocar el nombre del cliente en la pestaña Pauta para ver el informe completo:
+resultados según cada campaña, alcance, CPM, CPC, CTR, comparación con el período anterior, día por día, conjuntos, ranking de anuncios,
+plataformas, ubicaciones y edad/género. El objetivo de la cuenta puede quedar en "Automático".
+
 ## 5. Probar
 En Base → **Pauta** → "Cuentas de Meta conectadas": elegir un cliente, pegar su número de cuenta publicitaria (`act_…`), la meta y el presupuesto del mes, y tocar **Conectar**. Después, **Actualizar ahora**. Si algo falla, el motivo aparece en la columna Estado.
 
