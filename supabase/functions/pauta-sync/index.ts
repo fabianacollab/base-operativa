@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
     const tipos = c.accion ? [c.accion] : ACCIONES[c.objetivo] || ACCIONES.mensajes;
     try {
       const info = (await graph(act, { fields: "currency" }, token))[0] as { currency?: string };
-      const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,actions" };
+      const base = { date_preset: "this_month", fields: "spend,impressions,clicks,ctr,frequency,reach,actions" };
       const tot = (await graph(`${act}/insights`, { ...base, level: "account" }, token))[0] as Fila | undefined;
       const camps = await graph(
         `${act}/insights`,
@@ -102,11 +102,23 @@ Deno.serve(async (req) => {
         ctr: x?.ctr != null ? Number(x.ctr) : null,
         frecuencia: x?.frequency != null ? Number(x.frequency) : null,
         resultados: resultados(x?.actions as never, tipos),
+        alcance: x?.reach != null ? Number(x.reach) : null,
         actualizado: new Date().toISOString(),
       });
       const filas = [fila("cuenta", act, c.cliente, tot), ...camps.map((k) => fila("campana", String(k.campaign_id), String(k.campaign_name), k))];
-      const { error: e1 } = await admin.from("pauta_metricas").upsert(filas);
+      let { error: e1 } = await admin.from("pauta_metricas").upsert(filas);
+      // Si todavía no se corrió supabase/portal/03_portal.sql no existe la columna "alcance": se guarda sin ella.
+      if (e1 && /alcance/i.test(e1.message)) ({ error: e1 } = await admin.from("pauta_metricas").upsert(filas.map(({ alcance: _a, ...f }) => f)));
       if (e1) throw new Error(e1.message);
+      // Números por día para el gráfico del portal de clientes (si la tabla existe).
+      try {
+        const dias = await graph(`${act}/insights`, { date_preset: "this_month", level: "account", time_increment: "1", fields: "spend,impressions,clicks,actions", limit: "100" }, token);
+        if (dias.length) await admin.from("pauta_diario").upsert(dias.map((d) => ({
+          cuenta_id: c.cuenta_id, fecha: String(d.date_start),
+          gasto: Number(d.spend) || 0, impresiones: Number(d.impressions) || 0, clics: Number(d.clicks) || 0,
+          resultados: resultados(d.actions as never, tipos), actualizado: new Date().toISOString(),
+        })));
+      } catch { /* el gráfico diario es opcional */ }
       await admin.from("pauta_cuentas").update({ ultimo_sync: new Date().toISOString(), ultimo_error: null, moneda: info?.currency || c.moneda }).eq("id", c.id);
       informe.push({ cliente: c.cliente, ok: true, campanas: camps.length });
     } catch (e) {

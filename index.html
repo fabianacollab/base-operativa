@@ -441,6 +441,17 @@ textarea.in{resize:vertical;line-height:1.5}
 .acc .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .imp{padding:16px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px}
 /* ===== Pauta (módulo nuevo) ===== */
+.po-new{display:grid;grid-template-columns:1.2fr 1fr 1.2fr auto;gap:10px;align-items:end;padding:0 16px 16px}
+.po-new .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.po-perms{display:flex;gap:14px;flex-wrap:wrap;padding:0 16px 16px;font-size:13px}
+.po-perms label,.po-chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.po-ok{margin:0 16px 16px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.po-ok code{font-family:var(--f-mono);font-size:15px;background:var(--sunk);padding:2px 8px;border-radius:6px;user-select:all}
+.po-ok .row{display:flex;gap:8px;flex-wrap:wrap}
+.tbl table.po-t{min-width:980px} .po-t td{vertical-align:middle}
+.po-nota{display:grid;grid-template-columns:180px 1fr auto;gap:10px;align-items:start;padding:10px 16px;border-top:1px solid var(--line)}
+.po-nota textarea{min-height:64px;resize:vertical;width:100%}
+@media (max-width:800px){.po-new{grid-template-columns:1fr}.po-nota{grid-template-columns:1fr}}
 .pz-demo{display:flex;gap:10px;align-items:flex-start;background:var(--info-soft);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;font-size:13px;margin-bottom:16px}
 .pz-demo b{color:var(--info)}
 .pz-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -718,6 +729,13 @@ window.BO={
     async delCuenta(id){const {error}=await sb.from('pauta_cuentas').delete().eq('id',id);if(error)throw err(error)},
     async saveVentas(row){const {error}=await sb.from('pauta_ventas').upsert(Object.assign({},row,{actualizado:new Date().toISOString()}));if(error)throw err(error)},
     async sync(){const {data,error}=await sb.functions.invoke('pauta-sync',{body:{}});if(error)throw err(error,'El robot de Meta no respondió');return data}
+  },
+  /* Portal de clientes: función "portal" (ver supabase/portal/) */
+  async portal(accion,body){
+    const {data,error}=await sb.functions.invoke('portal',{body:Object.assign({accion},body||{})});
+    if(error){let m='';try{const j=await error.context.json();m=j&&j.error}catch(e){}
+      const x=new Error(m||error.message||'El portal no respondió');x.code=/not found|404|Failed to send|FunctionsFetchError|FunctionsRelayError/i.test((error.name||'')+' '+(error.message||''))&&!m?'missing':'';throw x}
+    return data;
   }
 };
 
@@ -747,6 +765,7 @@ window.claude={
 'use strict';
 /* ---------- icons ---------- */
 const I={
+ key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>',
  ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
  meet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -778,7 +797,7 @@ const fmonth=p=>{const [y,m]=p.split('-').map(Number);return MESL[m-1]+' '+y};
 const shiftM=(p,n)=>{const [y,m]=p.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const VIEWS=[['mis','Mis tareas','me'],['inicio','Inicio','home'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+const VIEWS=[['mis','Mis tareas','me'],['inicio','Inicio','home'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,
@@ -1280,12 +1299,12 @@ const ROLL=Object.fromEntries(ROLES);
 const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejecutiva',andrea:'diseno',mario:'diseno',celeste:'content',azul:'content',audiovisual:'audiovisual',gus:'audiovisual',nadia:'pauta'};
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
-  direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','admin','clientes','equipo'],
+  direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','portal','admin','clientes','equipo'],
   ejecutiva:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','clientes','equipo'],
   diseno:['mis','tareas','reuniones','clientes'],
   content:['mis','tareas','reuniones','audiovisual','clientes'],
   audiovisual:['mis','audiovisual','tareas','clientes'],
-  pauta:['mis','pauta','tareas','reuniones','influencers','clientes']};
+  pauta:['mis','pauta','portal','tareas','reuniones','influencers','clientes']};
 const me=()=>S.viewAs?byId(S.team,S.viewAs)||null:myTeam();
 function curRole(){if(!S.viewAs&&(S.realOwner||S.realAdm))return 'direccion';const p=me();return p?rolOf(p):'diseno'}
 function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>v!=='admin'||S.isOwner)}
@@ -1460,7 +1479,7 @@ function render(){
   const m=document.getElementById('main');
   const banner=S.status==='offline'?`<div class="banner">No se pudo conectar con la base. Revisá internet y recargá la página.</div>`:(S.canWrite===false?`<div class="banner">Estás viendo la base en modo lectura. Pedile a Fabi acceso de edición para cargar cambios.</div>`:'');
   if(S.status==='live'&&S.loaded.team){const al=allowedViews();if(!al.includes(S.view))S.view=al[0]}
-  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,admin:vAdmin,clientes:vClientes,equipo:vEquipo}[S.view])();
+  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,portal:vPortal,admin:vAdmin,clientes:vClientes,equipo:vEquipo}[S.view])();
   renderDrawer();
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName!=='SELECT')el.value=keep.v;el.focus();try{if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}el.scrollTop=keep.st}}
 }
@@ -2188,6 +2207,76 @@ async function pzAct(a,id){
   }catch(e){S.pz.busy=false;toast('No se pudo: '+((e&&e.message)||'error'),1)}
   await pzLoad();
 }
+/* ----- Portal de clientes: accesos con contraseña, permisos y mensaje al cliente ----- */
+S.po={state:'idle',accesos:[],notas:[],dir:false,err:'',nueva:null,del:null,busy:false};
+const PO_PERM=[['montos','Ver montos invertidos'],['campanas','Ver campañas'],['ventas','Ver ventas']];
+const poUrl=()=>new URL('portal.html',location.href).href.split('?')[0];
+async function poLoad(){
+  if(!window.BO||!BO.portal){S.po.state='missing';return}
+  S.po.state='loading';
+  try{const r=await BO.portal('admin_lista');Object.assign(S.po,{accesos:r.accesos||[],notas:r.notas||[],dir:!!r.dir,state:'ok',err:''})}
+  catch(e){S.po.state=e.code==='missing'||/portal_accesos|does not exist|schema cache/i.test(e.message||'')?'missing':'error';S.po.err=(e&&e.message)||''}
+  if(S.view==='portal')render();
+}
+function poMsg(n){const a=n.acceso;return `Hola ${a.nombre.split(' ')[0]}! Ya podés ver tu panel de publicidad en tiempo real:\n${poUrl()}\n\nMail: ${a.email}\nContraseña: ${n.clave}\n\nAdentro la podés cambiar desde tu inicial, arriba a la derecha. Cualquier duda nos escribís. Equipo Collab`}
+function vPortal(){
+  if(S.po.state==='idle')setTimeout(poLoad,0);
+  const head=`<div class="head"><div class="grow"><h1>Portal de clientes</h1><p>Dale acceso a tus clientes para que vean su panel de publicidad con mail y contraseña. Cada cliente ve solo lo suyo y no puede cambiar nada.</p></div><div class="tools"><a class="btn" style="text-decoration:none;color:inherit" href="portal.html?demo" target="_blank" rel="noopener">Ver ejemplo del panel</a></div></div>`;
+  if(S.po.state==='idle'||S.po.state==='loading')return head+'<div class="panel empty">Cargando…</div>';
+  if(S.po.state==='missing')return head+`<div class="pz-demo" role="note"><b>Falta instalar.</b><span>Para crear accesos hay que instalar el portal en Supabase (unos 10 minutos). Las instrucciones están en la carpeta supabase/portal del repositorio. Mientras tanto podés ver cómo queda con "Ver ejemplo del panel".</span></div>`;
+  if(S.po.state==='error')return head+`<div class="pz-demo" role="note"><b>No se pudo cargar.</b><span>${esc(S.po.err)}</span></div>`;
+  const cls=S.clients.filter(c=>c.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  const ago=t=>t?pzAgo(t):'todavía no entró';
+  const n=S.po.nueva;
+  const crear=S.po.dir?`<section class="panel pz-sec" aria-labelledby="po-t1"><div class="ph"><h3 id="po-t1" class="sec-h">Dar acceso a un cliente</h3><span class="hint">La contraseña la genera Base y se muestra una sola vez</span></div>
+   ${n?`<div class="po-ok" role="status"><b>Listo: ${esc(n.acceso.nombre)} (${esc(n.acceso.cliente)}) ya puede entrar.</b>
+     <span>Enlace: <code>${esc(poUrl())}</code></span><span>Mail: <code>${esc(n.acceso.email)}</code> &nbsp; Contraseña: <code>${esc(n.clave)}</code></span>
+     <span class="hint">Copiá el mensaje y mandáselo por WhatsApp. Cuando cierres este aviso la contraseña ya no se puede volver a ver (sí generar una nueva).</span>
+     <div class="row"><button class="btn pri" data-act="po-copiar">Copiar mensaje para WhatsApp</button><button class="btn" data-act="po-cerrar">Listo, cerrar</button></div></div>`:''}
+   <div class="po-new"><div class="f"><label for="po-cli">Cliente</label><select class="in" id="po-cli"><option value="">Elegí un cliente…</option>${cls.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="f"><label for="po-nom">Nombre de la persona</label><input class="in" id="po-nom" placeholder="Ej. Laura Benítez" autocomplete="off"></div>
+    <div class="f"><label for="po-em">Mail</label><input class="in" id="po-em" type="email" placeholder="laura@cafeaurora.com" autocomplete="off"></div>
+    <button class="btn pri" data-act="po-crear" ${S.po.busy?'disabled':''}>${I.plus}Crear acceso</button></div>
+   <div class="po-perms"><span class="hint">Qué puede ver:</span>${PO_PERM.map(([k,l])=>`<label><input type="checkbox" id="po-p-${k}" checked> ${l}</label>`).join('')}</div></section>`:'';
+  const lista=S.po.dir?`<section class="panel pz-sec" aria-labelledby="po-t2"><div class="ph"><h3 id="po-t2" class="sec-h">Accesos</h3><span class="hint">${S.po.accesos.filter(a=>a.activo).length} activos</span></div>
+   ${S.po.accesos.length?`<div class="tbl"><table class="po-t"><thead><tr><th>Persona</th><th>Cliente</th><th>Qué puede ver</th><th>Último ingreso</th><th>Estado</th><th></th></tr></thead><tbody>
+   ${S.po.accesos.map(a=>{const pm=Object.assign({montos:true,campanas:true,ventas:true},a.permisos||{});const bl=a.bloqueado_hasta&&new Date(a.bloqueado_hasta)>new Date();
+     return `<tr class="${a.activo?'':'off'}"><td class="cn">${esc(a.nombre)}<div class="hint">${esc(a.email)}</div></td><td>${esc(a.cliente)}</td>
+     <td>${PO_PERM.map(([k,l])=>`<label class="po-chk"><input type="checkbox" data-act="po-perm" data-id="${a.id}" data-k="${k}" ${pm[k]?'checked':''}> ${l.replace('Ver ','')}</label>`).join('<br>')}</td>
+     <td><span class="hint">${ago(a.ultimo_ingreso)}</span></td>
+     <td><span class="pz-s ${!a.activo?'warn':bl?'bad':'ok'}">${!a.activo?'En pausa':bl?'Bloqueado 15 min':'Activo'}</span></td>
+     <td style="white-space:nowrap"><button class="btn" data-act="po-ver" data-id="${a.id}">Ver como cliente</button> <button class="btn" data-act="po-clave" data-id="${a.id}">Nueva contraseña</button> <button class="btn" data-act="po-pausa" data-id="${a.id}">${a.activo?'Pausar':'Activar'}</button> <button class="btn ghost danger" data-act="po-borrar" data-id="${a.id}">${S.po.del===a.id?'¿Seguro? Quitar':'Quitar'}</button></td></tr>`}).join('')}
+   </tbody></table></div>`:'<div class="empty">Todavía no diste acceso a ningún cliente</div>'}
+   <p class="hint" style="padding:0 16px 14px;margin:0">"Pausar" lo saca al instante aunque tenga la sesión abierta. "Nueva contraseña" sirve si se la olvidó: la anterior deja de funcionar. Tras 5 contraseñas mal puestas se bloquea 15 minutos.</p></section>`:'';
+  const ids=new Set([...S.po.accesos.map(a=>a.client_id),...((S.pz&&S.pz.cuentas)||[]).map(c=>c.client_id),...S.po.notas.map(x=>x.client_id)]);
+  const conNota=cls.filter(c=>ids.has(c.id));
+  const notas=`<section class="panel pz-sec" aria-labelledby="po-t3"><div class="ph"><h3 id="po-t3" class="sec-h">Mensaje del equipo para cada cliente</h3><span class="hint">Aparece en su panel como "Resumen de tu equipo"</span></div>
+   ${conNota.length?conNota.map(c=>{const x=S.po.notas.find(z=>z.client_id===c.id)||{};return `<div class="po-nota"><div class="cn"><b>${esc(c.name)}</b>${x.actualizado?`<div class="hint">${esc(x.autor||'')} · ${pzAgo(x.actualizado)}</div>`:'<div class="hint">Sin mensaje</div>'}</div><textarea class="in" id="po-n-${c.id}" maxlength="1500" placeholder="Ej. Muy buena semana: bajó el costo por mensaje. Le pasamos más presupuesto a Desayunos.">${esc(x.texto||'')}</textarea><button class="btn" data-act="po-nota" data-id="${c.id}">Guardar</button></div>`}).join(''):'<div class="empty">Aparecen acá los clientes con acceso o con cuenta de Meta conectada</div>'}</section>`;
+  if(S.pz&&S.pz.state==='idle')setTimeout(pzLoad,0);
+  return head+crear+lista+notas;
+}
+async function poAct(a,id,el){
+  const v=x=>{const e=document.getElementById(x);return e?e.value.trim():''};
+  const ac=S.po.accesos.find(x=>x.id===id);
+  try{
+    if(a==='po-cerrar'){S.po.nueva=null;render();return}
+    if(a==='po-copiar'){await navigator.clipboard.writeText(poMsg(S.po.nueva));toast('Mensaje copiado');return}
+    if(a==='po-ver'){window.open('portal.html?ver='+encodeURIComponent(id),'_blank','noopener');return}
+    if(a==='po-crear'){const cl=S.clients.find(c=>c.id===v('po-cli'));if(!cl){toast('Elegí un cliente.',1);return}
+      if(!v('po-nom')){toast('Escribí el nombre de la persona.',1);return}
+      const permisos={};PO_PERM.forEach(([k])=>{const e=document.getElementById('po-p-'+k);permisos[k]=!e||e.checked});
+      const body={client_id:cl.id,cliente:cl.name,nombre:v('po-nom'),email:v('po-em'),permisos};
+      S.po.busy=true;render();
+      const r=await BO.portal('admin_crear',body);
+      S.po.busy=false;S.po.nueva={acceso:r.acceso,clave:r.clave};toast('Acceso creado')}
+    if(a==='po-clave'){const r=await BO.portal('admin_clave',{id});S.po.nueva={acceso:ac,clave:r.clave};window.scrollTo(0,0);toast('Contraseña nueva generada')}
+    if(a==='po-pausa'){await BO.portal('admin_editar',{id,activo:!ac.activo});toast(ac.activo?'Acceso en pausa':'Acceso activado')}
+    if(a==='po-perm'){await BO.portal('admin_editar',{id,permisos:{[el.dataset.k]:el.checked}});toast('Guardado')}
+    if(a==='po-borrar'){if(S.po.del!==id){S.po.del=id;render();return}S.po.del=null;await BO.portal('admin_borrar',{id});toast('Acceso quitado')}
+    if(a==='po-nota'){await BO.portal('admin_nota',{client_id:id,texto:v('po-n-'+id)});toast('Mensaje guardado: el cliente ya lo ve')}
+  }catch(e){S.po.busy=false;toast('No se pudo: '+((e&&e.message)||'error'),1)}
+  await poLoad();
+}
 /* ----- Clientes ----- */
 function vClientes(){
   const t=TODAY();
@@ -2430,6 +2519,7 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'go':go(el.dataset.v);break;
     case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':pzAct(a,id);break;
+    case 'po-crear':case 'po-clave':case 'po-pausa':case 'po-borrar':case 'po-perm':case 'po-nota':case 'po-copiar':case 'po-cerrar':case 'po-ver':poAct(a,id,el);break;
     case 'logout':e.preventDefault();BO.logout();break;
     case 'open-file':e.preventDefault();BO.openFile(el.dataset.p).catch(()=>toast('No se pudo abrir el archivo.',1));break;
     case 'acc-save':{const p=byId(S.team,id);if(!p)break;const em=(p.email||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Cargá primero un correo válido en su ficha.',1);break}
