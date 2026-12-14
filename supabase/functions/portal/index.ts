@@ -197,6 +197,9 @@ Deno.serve(async (req) => {
       }
       if (!rol) return json({ error: "No autorizado" }, 403);
       const esDir = rol === "direccion";
+      // Nombre de quien escribe (para "creado por" y el autor del mensaje al cliente).
+      const { data: yo } = await db.from("members").select("name,email").eq("uid", u.user.id).maybeSingle();
+      const quien = yo?.name || yo?.email || u.user.email || "Collab";
       const soloDir = () => json({ error: "Solo Dirección puede manejar los accesos de clientes." }, 403);
 
       if (accion === "admin_lista") {
@@ -209,7 +212,7 @@ Deno.serve(async (req) => {
       if (accion === "admin_nota") {
         const cid = String(b.client_id || "");
         if (!cid) return json({ error: "Falta el cliente" }, 400);
-        const { error } = await db.from("portal_notas").upsert({ client_id: cid, texto: String(b.texto || "").slice(0, 1500), autor: m.name || m.email, actualizado: new Date().toISOString() });
+        const { error } = await db.from("portal_notas").upsert({ client_id: cid, texto: String(b.texto || "").slice(0, 1500), autor: quien, actualizado: new Date().toISOString() });
         if (error) throw new Error(error.message);
         return json({ ok: true });
       }
@@ -222,7 +225,7 @@ Deno.serve(async (req) => {
         const pass = claveNueva();
         const { data, error } = await db.from("portal_accesos").insert({
           client_id: String(b.client_id), cliente: String(b.cliente), nombre: String(b.nombre).trim(), email,
-          permisos: { ...PERMISOS_DEF, ...(b.permisos || {}) }, pass_hash: await cifrar(db, pass), creado_por: m.name || m.email,
+          permisos: { ...PERMISOS_DEF, ...(b.permisos || {}) }, pass_hash: await cifrar(db, pass), creado_por: quien,
         }).select().single();
         if (error) return json({ error: /duplicate|unique/i.test(error.message) ? "Ese mail ya tiene acceso." : error.message }, 400);
         return json({ acceso: limpio(data), clave: pass });
