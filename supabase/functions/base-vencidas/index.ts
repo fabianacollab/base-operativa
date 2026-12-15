@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   }
   Object.values(por).forEach((l) => l.sort((a, b) => b.dias - a.dias));
   const total = Object.values(por).reduce((a, l) => a + l.length, 0);
-  const base = Deno.env.get("BASE_URL") || "https://fabianacollab.github.io/base-operativa/";
+  const base = Deno.env.get("BASE_URL") || "https://base.collabpy.com/";
   const nombre = (id: string) => id === "_" ? "Sin responsable" : (team.find((p) => p.id === id)?.name || id);
 
   const lista = (l: Item[], max = 15) => `<table style="border-collapse:collapse;width:100%;font-size:14px">${l.slice(0, max).map((x) =>
