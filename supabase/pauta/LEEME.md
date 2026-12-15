@@ -78,3 +78,11 @@ Plan Basic de Windsor (aprox. US$ 19–23/mes): hasta 75 cuentas, datos que se r
 En Base > Pauta > (cliente) hay una sección **Ficha de marca para Collab IA**: qué vende, ticket promedio, costo máximo por venta, público, ofertas, cómo cierra la venta, tono, temporadas y cosas a evitar.
 Collab IA la usa en el resumen semanal, el informe mensual y el chat del portal. El cliente no la ve.
 Instalar: correr `08_ficha_marca.sql` (no borra nada) y volver a desplegar `pauta-sync` y `portal`.
+
+## Estado en vivo de anuncios y campañas (09_estados_en_vivo.sql)
+
+Windsor refresca una vez por día y no devuelve anuncios que todavía no gastaron. Por eso pauta-sync ahora lee el **estado** de cada anuncio y campaña directo de Meta con `META_TOKEN` (permiso ads_read): en cada vuelta del robot y cuando un cliente abre su portal (como máximo cada 10 minutos). Si Meta no responde, usa Windsor con los últimos 3 días. Solo toca estados, nombres y motivos de rechazo; los números siguen viniendo de Windsor.
+
+1. Correr `supabase/pauta/09_estados_en_vivo.sql`.
+2. Re-desplegar `pauta-sync` y `portal`.
+3. Si `pauta_cuentas.estados_error` dice "API access blocked", la app de Meta todavía no tiene acceso a la API de Marketing: el portal sigue con el plan B de Windsor.

@@ -203,7 +203,7 @@ es:{titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entr�
  diario:'Cómo viene día a día',inversion:'Inversión',sinDiario:'El detalle por día aparece en la próxima actualización.',
  resumen:'Resumen de tu equipo',ventasT:'Tus ventas',ventasS:'Lo que nos informaste en este período.',ventas:'Ventas',ingresos:'Ingresos',retorno:'Retorno',
  campanas:'Tus campañas',ordenadas:'Ordenadas por resultados',campana:'Campaña',resultados:'Resultados',costoU:'Costo c/u',estado:'Estado',impresiones:'impresiones',sinCamp:'Sin campañas con movimiento en este período.',campMes:'El detalle por campaña se ve eligiendo un mes.',
- muyBien:'Muy bien',bien:'Bien',mejorando:'Mejorando',conocer:'Dando a conocer',activa:'Activa',
+ muyBien:'Muy bien',bien:'Bien',mejorando:'Mejorando',conocer:'Dando a conocer',activa:'Activa',pausadaC:'Pausada',empezando:'Recién activada',terminadaC:'Terminada',
  ademas:'Además:',anuncios:'Tus anuncios',unAd:'1 anuncio activo',nAds:'{n} anuncios activos',adAct:'Activos',adRev:'En revisión',adPau:'Pausados',adRej:'Rechazados',rejT:'Anuncios rechazados por Meta',rejSin:'Meta no dio el motivo.',anuncio:'Anuncio',todos:'Todos',sinAds:'Todavía no hay detalle de anuncios. Aparece en la próxima actualización.',
  eActivo:'Activo',eRevision:'En revisión',ePausado:'Pausado',eRechazado:'Rechazado',eOtro:'Otro',
  pie:'Los números se actualizan solos desde Meta, cada hora',hecho:'Hecho por Collab · Agencia de marketing',
@@ -226,7 +226,7 @@ en:{titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:
  diario:'Day by day',inversion:'Spend',sinDiario:'Daily detail will appear after the next update.',
  resumen:'Notes from your team',ventasT:'Your sales',ventasS:'What you reported for this period.',ventas:'Sales',ingresos:'Revenue',retorno:'Return',
  campanas:'Your campaigns',ordenadas:'Sorted by results',campana:'Campaign',resultados:'Results',costoU:'Cost each',estado:'Status',impresiones:'impressions',sinCamp:'No campaign activity in this period.',campMes:'Pick a month to see the campaign detail.',
- muyBien:'Very good',bien:'Good',mejorando:'Improving',conocer:'Building awareness',activa:'Active',
+ muyBien:'Very good',bien:'Good',mejorando:'Improving',conocer:'Building awareness',activa:'Active',pausadaC:'Paused',empezando:'Just started',terminadaC:'Ended',
  ademas:'Also:',anuncios:'Your ads',unAd:'1 active ad',nAds:'{n} active ads',adAct:'Active',adRev:'In review',adPau:'Paused',adRej:'Rejected',rejT:'Ads rejected by Meta',rejSin:'Meta did not give a reason.',anuncio:'Ad',todos:'All',sinAds:'No ad detail yet. It will appear after the next update.',
  eActivo:'Active',eRevision:'In review',ePausado:'Paused',eRechazado:'Rejected',eOtro:'Other',
  pie:'Numbers update automatically from Meta every hour',hecho:'Made by Collab · Marketing agency',
@@ -249,7 +249,7 @@ pt:{titulo:'Painel de publicidade',entrarT:'Seu painel de publicidade',entrarS:'
  diario:'Dia a dia',inversion:'Investimento',sinDiario:'O detalhe diário aparece na próxima atualização.',
  resumen:'Resumo da sua equipe',ventasT:'Suas vendas',ventasS:'O que você informou neste período.',ventas:'Vendas',ingresos:'Receita',retorno:'Retorno',
  campanas:'Suas campanhas',ordenadas:'Ordenadas por resultados',campana:'Campanha',resultados:'Resultados',costoU:'Custo cada',estado:'Status',impresiones:'impressões',sinCamp:'Sem campanhas com movimento neste período.',campMes:'Escolha um mês para ver o detalhe por campanha.',
- muyBien:'Muito bem',bien:'Bem',mejorando:'Melhorando',conocer:'Gerando reconhecimento',activa:'Ativa',
+ muyBien:'Muito bem',bien:'Bem',mejorando:'Melhorando',conocer:'Gerando reconhecimento',activa:'Ativa',pausadaC:'Pausada',empezando:'Recém-ativada',terminadaC:'Encerrada',
  ademas:'Além disso:',anuncios:'Seus anúncios',unAd:'1 anúncio ativo',nAds:'{n} anúncios ativos',adAct:'Ativos',adRev:'Em análise',adPau:'Pausados',adRej:'Reprovados',rejT:'Anúncios reprovados pela Meta',rejSin:'A Meta não informou o motivo.',anuncio:'Anúncio',todos:'Todos',sinAds:'Ainda não há detalhe de anúncios. Aparece na próxima atualização.',
  eActivo:'Ativo',eRevision:'Em análise',ePausado:'Pausado',eRechazado:'Reprovado',eOtro:'Outro',
  pie:'Os números se atualizam sozinhos a partir da Meta, a cada hora',hecho:'Feito pela Collab · Agência de marketing',
@@ -412,9 +412,9 @@ function render(){
       const c1=x.costo_tipo&&x.costo_tipo[objK],c0=y.costo_tipo&&y.costo_tipo[objK];
       kpis.push(k(c1!=null?money(c1,cur):'—',T('cpr',{o:ob[0]}),delta(c1,c0,true,prevTxt),T('cprH',{o:ob[3]})))}
   }
-  const camps=C&&C.campanas?C.campanas.filter(c=>c.gasto||c.impresiones).map(c=>{const old=(d.campanas||[]).find(o=>o.nombre===c.nombre)||{};const p=c.principal||{};return {nombre:c.nombre,red:c.red,tipo:p.tipo||c.tipo,gasto:c.gasto,clics:c.clics_enlace||c.clics,impresiones:c.impresiones,resultados:p.n||0,ctr:c.ctr_enlace,frecuencia:c.frecuencia,anuncios:old.anuncios!=null?old.anuncios:null}}).sort((x,y)=>(y.gasto||0)-(x.gasto||0)||y.resultados-x.resultados):(d.campanas||[]);const tr=camps.reduce((s,c)=>s+c.resultados,0);const avg=tr?camps.reduce((s,c)=>s+(c.gasto||0),0)/tr:null;
+  const camps=C&&C.campanas?C.campanas.filter(c=>c.gasto||c.impresiones).map(c=>{const old=(d.campanas||[]).find(o=>o.nombre===c.nombre)||{};const p=c.principal||{};return {nombre:c.nombre,red:c.red,estado:c.estado,tipo:p.tipo||c.tipo,gasto:c.gasto,clics:c.clics_enlace||c.clics,impresiones:c.impresiones,resultados:p.n||0,ctr:c.ctr_enlace,frecuencia:c.frecuencia,anuncios:old.anuncios!=null?old.anuncios:null}}).sort((x,y)=>(y.gasto||0)-(x.gasto||0)||y.resultados-x.resultados).concat((d.campanas||[]).filter(o=>o.nueva&&!C.campanas.some(c=>c.nombre===o.nombre&&(c.gasto||c.impresiones)))):(d.campanas||[]);const tr=camps.reduce((s,c)=>s+c.resultados,0);const avg=tr?camps.reduce((s,c)=>s+(c.gasto||0),0)/tr:null;
   const avgT=tp=>{const l=camps.filter(c=>(c.tipo||objK)===tp&&c.resultados);const n=l.reduce((s,c)=>s+c.resultados,0);return n&&l.length>1?l.reduce((s,c)=>s+(c.gasto||0),0)/n:null};
-  const est=c=>{if(!c.resultados)return ['b',T('conocer')];const av=C?avgT(c.tipo||objK):avg;if(!montos||!av||c.gasto==null)return ['g',T('activa')];const x=c.gasto/c.resultados/av;return x<.85?['g',T('muyBien')]:x<=1.15?['g',T('bien')]:['y',T('mejorando')]};
+  const est=c=>{if(c.estado==='pausada')return ['n',T('pausadaC')];if(c.estado==='terminada')return ['n',T('terminadaC')];if(!c.resultados&&!c.impresiones&&c.estado==='activa')return ['b',T('empezando')];if(!c.resultados)return ['b',T('conocer')];const av=C?avgT(c.tipo||objK):avg;if(!montos||!av||c.gasto==null)return ['g',T('activa')];const x=c.gasto/c.resultados/av;return x<.85?['g',T('muyBien')]:x<=1.15?['g',T('bien')]:['y',T('mejorando')]};
   const v=d.ventas;const nota=d.nota&&d.nota.texto;
   const notaHtml=nota?`<div class="card note"><h2>${T('resumen')}</h2><div class="av"><i>${esc((d.nota.autor||'C')[0].toUpperCase())}</i>${esc(d.nota.autor||'Collab')} · Collab${d.nota.fecha?', '+new Date(d.nota.fecha).toLocaleDateString(LOC[S.lang],{day:'numeric',month:'long'}):''}</div><p>${esc(nota)}</p></div>`:'';
   const hayV=v&&(v.ventas||v.ingresos);

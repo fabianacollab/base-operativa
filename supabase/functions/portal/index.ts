@@ -116,6 +116,8 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     return t;
   };
 
+  // Estado en vivo de anuncios y campañas (directo de Meta, como máximo cada 10 minutos).
+  if (per.campanas) await refrescarEstados(cs);
   const [dia, nota, pers, ads, vcli, reps] = await Promise.all([
     ids.length ? db.from("pauta_diario").select("*").in("cuenta_id", ids).gte("fecha", ini).lt("fecha", finExcl).order("fecha") : vacio,
     db.from("portal_notas").select("*").eq("client_id", a.client_id).maybeSingle(),
@@ -185,6 +187,15 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
   }
   const activosPorCampana: Record<string, number> = {};
   for (const l of (anuncios?.lista || []) as Fila[]) if (l.estado === "activo" && l.campana_id) activosPorCampana[l.campana_id] = (activosPorCampana[l.campana_id] || 0) + 1;
+  // Estado de cada campaña (activa / pausada) según Meta.
+  const estC: Record<string, string> = {}, nomC: Record<string, string> = {};
+  for (const x of (ads.error ? [] : ads.data || []) as Fila[]) {
+    if (!x.campana_id) continue;
+    const e = String(x.estado_campana || "").toUpperCase(), k = String(x.campana_id);
+    if (x.campana) nomC[k] = String(x.campana);
+    if (e === "ACTIVE" || (e && !estC[k])) estC[k] = e;
+  }
+  const estadoCampana = (id: unknown) => { const e = estC[String(id)]; return !e ? null : e === "ACTIVE" ? "activa" : /PAUSED/.test(e) ? "pausada" : e === "ARCHIVED" || e === "DELETED" ? "terminada" : null; };
   if (anuncios) for (const l of anuncios.lista as Fila[]) delete l.campana_id;
 
   // Resultados por tipo (mensajes, registros, visitas…), si el robot ya los separa.
@@ -202,7 +213,7 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     completo = {
       ...crudo,
       total: m(crudo.total), anterior: m(crudo.anterior),
-      campanas: per.campanas ? (crudo.campanas as Fila[]).map(m) : null,
+      campanas: per.campanas ? (crudo.campanas as Fila[]).map((x) => m({ ...x, estado: estadoCampana(x.id) })) : null,
       anuncios: null,
       plataformas: (crudo.plataformas as Fila[]).map(m), ubicaciones: (crudo.ubicaciones as Fila[]).map(m),
       edad_genero: (crudo.edad_genero as Fila[]).map(m), diario: (crudo.diario as Fila[]).map(m),
@@ -236,7 +247,10 @@ async function datosCliente(db: SupabaseClient, a: Fila, pedido: Pedido = {}) {
     campanas: per.campanas && campRows
       ? campRows.filter((x) => Number(x.gasto) > 0 || Number(x.impresiones) > 0)
         .sort((x, y) => (Number(y.resultados) || 0) - (Number(x.resultados) || 0))
-        .map((x) => sinMontos({ nombre: x.nombre, tipo: x.tipo || null, anuncios: anuncios ? activosPorCampana[String(x.item_id)] || 0 : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, ctr: x.ctr != null ? Number(x.ctr) : null, frecuencia: x.frecuencia != null ? Number(x.frecuencia) : null, resultados: Number(x.resultados) || 0 }))
+        .map((x) => sinMontos({ nombre: x.nombre, tipo: x.tipo || null, estado: estadoCampana(x.item_id), anuncios: anuncios ? activosPorCampana[String(x.item_id)] || 0 : null, gasto: Number(x.gasto) || 0, clics: Number(x.clics) || 0, impresiones: Number(x.impresiones) || 0, ctr: x.ctr != null ? Number(x.ctr) : null, frecuencia: x.frecuencia != null ? Number(x.frecuencia) : null, resultados: Number(x.resultados) || 0 }))
+        // Campañas activas que todavía no gastaron (recién prendidas): también se muestran.
+        .concat(Object.keys(estC).filter((id) => estC[id] === "ACTIVE" && !campRows!.some((x) => String(x.item_id) === id && (Number(x.gasto) > 0 || Number(x.impresiones) > 0)))
+          .map((id) => sinMontos({ nombre: nomC[id] || id, tipo: null, estado: "activa", nueva: true, anuncios: anuncios ? activosPorCampana[id] || 0 : null, gasto: 0, clics: 0, impresiones: 0, ctr: null, frecuencia: null, resultados: 0 })))
       : null,
     anuncios,
     desglose,
@@ -318,6 +332,17 @@ async function informeVivo(db: SupabaseClient, a: Fila, cs: Fila[], desde: strin
   };
   await db.from("portal_informe_cache").upsert({ client_id: a.client_id, desde, hasta, datos, creado: new Date().toISOString() }, { onConflict: "client_id,desde,hasta" });
   return datos;
+}
+
+// ---------- Estado en vivo de anuncios (pauta-sync lo lee de Meta) ----------
+async function refrescarEstados(cs: Fila[]) {
+  const key = Deno.env.get("PAUTA_CRON_KEY");
+  const limite = Date.now() - 10 * 6e4;
+  const viejas = cs.filter((c) => (c.red || "meta") === "meta" && !(c.estados_sync && Date.parse(c.estados_sync) > limite));
+  if (!key || !viejas.length) return;
+  const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pauta-sync`;
+  await Promise.all(viejas.map((c) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-pauta-key": key }, body: JSON.stringify({ estados: { cuenta_id: c.cuenta_id } }), signal: AbortSignal.timeout(12000) })
+    .then((r) => r.body?.cancel()).catch(() => null)));
 }
 
 // ---------- Ventas que carga el cliente ----------

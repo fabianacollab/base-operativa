@@ -262,6 +262,89 @@ async function anuncios(c: Fila, act: string, tipoDe: (campana: string, objetivo
   });
 }
 
+// Estado en vivo de anuncios y campañas, directo de Meta (no depende del refresco diario de Windsor).
+// Trae también los anuncios sin entrega todavía (Windsor no los devuelve). Solo estados y nombres: no toca los números.
+const ESTADOS_VIVOS = ["ACTIVE", "PAUSED", "PENDING_REVIEW", "DISAPPROVED", "PREAPPROVED", "PENDING_BILLING_INFO", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "IN_PROCESS", "WITH_ISSUES"];
+// deno-lint-ignore no-explicit-any
+async function estadosMeta(admin: any, c: Fila, token: string): Promise<{ ok: boolean; anuncios?: number; error?: string }> {
+  const ahora = new Date().toISOString();
+  const marcar = (x: Fila) => admin.from("pauta_cuentas").update(x).eq("id", c.id).then(() => null, () => null);
+  if (!token) return { ok: false, error: "Falta META_TOKEN" };
+  const act = String(c.cuenta_id).startsWith("act_") ? String(c.cuenta_id) : `act_${c.cuenta_id}`;
+  try {
+    const l = await graph(`${act}/ads`, {
+      fields: "id,name,effective_status,ad_review_feedback,created_time,adset{id,name,effective_status},campaign{id,name,effective_status},creative{thumbnail_url}",
+      filtering: JSON.stringify([{ field: "effective_status", operator: "IN", value: ESTADOS_VIVOS }]),
+      limit: "200",
+    }, token);
+    const t = (v: unknown) => (v == null || v === "" ? null : String(v));
+    // deno-lint-ignore no-explicit-any
+    const filas = (l as any[]).filter((x) => x && x.id).map((x) => {
+      const f: Fila = {
+        cuenta_id: c.cuenta_id, ad_id: String(x.id), nombre: t(x.name), estado: t(x.effective_status), motivo: motivo(x.ad_review_feedback),
+        campana_id: t(x.campaign?.id), campana: t(x.campaign?.name), estado_campana: t(x.campaign?.effective_status),
+        conjunto_id: t(x.adset?.id), conjunto: t(x.adset?.name), estado_conjunto: t(x.adset?.effective_status), estado_meta: ahora,
+      };
+      if (x.creative?.thumbnail_url) f.miniatura = String(x.creative.thumbnail_url);
+      if (x.created_time) f.creado = new Date(String(x.created_time).replace(/([+-]\d{2})(\d{2})$/, "$1:$2")).toISOString();
+      return f;
+    });
+    const vistos = new Set<string>();
+    const unicas = filas.filter((f) => !vistos.has(String(f.ad_id)) && vistos.add(String(f.ad_id)));
+    for (let i = 0; i < unicas.length; i += 200) {
+      const { error } = await admin.from("pauta_anuncios").upsert(unicas.slice(i, i + 200), { onConflict: "cuenta_id,ad_id" });
+      if (error) throw new Error(error.message);
+    }
+    // Lo que Meta ya no devuelve (archivado o borrado) deja de contarse.
+    const { data: viejos } = await admin.from("pauta_anuncios").select("ad_id,estado").eq("cuenta_id", c.cuenta_id);
+    const fuera = ((viejos || []) as Fila[]).filter((v) => !vistos.has(String(v.ad_id)) && v.estado !== "ARCHIVED").map((v) => String(v.ad_id));
+    for (let i = 0; i < fuera.length; i += 200) await admin.from("pauta_anuncios").update({ estado: "ARCHIVED", estado_meta: ahora }).eq("cuenta_id", c.cuenta_id).in("ad_id", fuera.slice(i, i + 200));
+    await marcar({ estados_sync: ahora, estados_error: null });
+    return { ok: true, anuncios: unicas.length };
+  } catch (e) {
+    const msg = (e as Error).message.slice(0, 300);
+    await marcar({ estados_sync: ahora, estados_error: msg });
+    return { ok: false, error: msg };
+  }
+}
+// Plan B si Meta no responde: Windsor con los últimos 3 días (solo anuncios que ya tuvieron entrega).
+// deno-lint-ignore no-explicit-any
+async function estadosWindsor(admin: any, c: Fila, wkey: string, hoy: string): Promise<{ ok: boolean; anuncios?: number; error?: string }> {
+  const ahora = new Date().toISOString();
+  const desde = new Date(Date.parse(hoy + "T00:00:00Z") - 2 * 864e5).toISOString().slice(0, 10);
+  const q = new URLSearchParams({ api_key: wkey, date_from: desde, date_to: hoy, select_accounts: String(c.cuenta_id).replace(/^act_/, ""),
+    fields: "account_id,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign,effective_status,adset_effective_status,campaign_effective_status,ad_review_feedback,thumbnail_url,spend" });
+  try {
+    const r = await fetch(`https://connectors.windsor.ai/facebook?${q}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !Array.isArray(j.data)) throw new Error(`Windsor.ai: ${String(j.error || j.message || r.status).slice(0, 200)}`);
+    const propia = String(c.cuenta_id).replace(/^act_/, "");
+    const t = (v: unknown) => (v == null || v === "" ? null : String(v));
+    const vistos = new Set<string>();
+    const filas = (j.data as Fila[]).filter((x) => x.ad_id && (x.account_id == null || String(x.account_id).replace(/^act_/, "") === propia))
+      .filter((x) => !vistos.has(String(x.ad_id)) && vistos.add(String(x.ad_id)))
+      .map((x) => {
+        const f: Fila = { cuenta_id: c.cuenta_id, ad_id: String(x.ad_id), nombre: t(x.ad_name), estado: t(x.effective_status), motivo: motivo(x.ad_review_feedback),
+          campana_id: t(x.campaign_id), campana: t(x.campaign), estado_campana: t(x.campaign_effective_status), conjunto_id: t(x.adset_id), conjunto: t(x.adset_name),
+          estado_conjunto: t(x.adset_effective_status), estado_meta: ahora };
+        if (x.thumbnail_url) f.miniatura = String(x.thumbnail_url);
+        return f;
+      });
+    for (let i = 0; i < filas.length; i += 200) {
+      const { error } = await admin.from("pauta_anuncios").upsert(filas.slice(i, i + 200), { onConflict: "cuenta_id,ad_id" });
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true, anuncios: filas.length };
+  } catch (e) { return { ok: false, error: (e as Error).message.slice(0, 300) }; }
+}
+// deno-lint-ignore no-explicit-any
+async function estadosVivos(admin: any, c: Fila, token: string, wkey: string, hoy: string) {
+  const m = await estadosMeta(admin, c, token);
+  if (m.ok || !wkey) return { fuente: "meta", ...m };
+  const w = await estadosWindsor(admin, c, wkey, hoy);
+  return { fuente: "windsor", ...w, error_meta: m.error };
+}
+
 async function graph(path: string, params: Record<string, string>, token: string): Promise<Fila[]> {
   const out: Fila[] = [];
   let url: string | null = `${GRAPH}/${path}?` + new URLSearchParams({ ...params, access_token: token });
@@ -450,6 +533,14 @@ Deno.serve(async (req) => {
     if (!wkey) return json({ error: "El informe completo necesita Windsor.ai (secreto WINDSOR_API_KEY)." }, 400);
     try { return json(await informeCompleto(c, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS)); }
     catch (e) { return json({ error: (e as Error).message }, 502); }
+  }
+  // Estado en vivo de anuncios y campañas (lo pide el portal del cliente y Base).
+  if (body.estados) {
+    const e = body.estados as { cuenta_id?: string };
+    const lista = cuentas.filter((x) => !e.cuenta_id || x.cuenta_id === e.cuenta_id || x.id === e.cuenta_id);
+    if (!lista.length) return json({ error: "Cuenta no encontrada o pausada" }, 404);
+    const res = await Promise.all(lista.map(async (c) => ({ cliente: c.cliente, ...(await estadosVivos(admin, c, token, wkey, hoyS)) })));
+    return json({ cuentas: res });
   }
   // Tareas programadas (07_alertas_reportes.sql)
   if (body.tarea === "semanal" || body.tarea === "mensual" || body.tarea === "alertas") {
@@ -655,6 +746,9 @@ Deno.serve(async (req) => {
         await lotes("pauta_anuncios", lista);
         ads = lista.length;
       } catch (e3) { console.log("anuncios", c.cliente, (e3 as Error).message); }
+      // Después de Windsor (que refresca una vez por día), el estado real de Meta pisa al viejo.
+      if (token) await estadosMeta(admin, c, token);
+      else if (wkey) await estadosWindsor(admin, c, wkey, hoyS);
       const upd: Fila = { ultimo_sync: ahora, ultimo_error: null, moneda: moneda || c.moneda };
       if (completo && !sinDia) upd.historial = true;
       const { error: e2 } = await admin.from("pauta_cuentas").update(upd).eq("id", c.id);
