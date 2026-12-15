@@ -7,6 +7,8 @@
 const PZ_OBJ={auto:'Automático',mensajes:'conversaciones',leads:'leads (formulario)',registros:'registros web',ventas:'compras',visitas:'visitas a la web',perfil:'visitas al perfil de Instagram',clics:'clics en el enlace',llamadas:'llamadas',turnos:'turnos',interacciones:'interacciones',thruplay:'ThruPlay (video)',reproducciones:'reproducciones de video',seguidores:'seguidores',alcance:'alcance',carrito:'agregados al carrito',pago:'pagos iniciados',contenido:'vistas de contenido',conversiones:'conversiones (Google/TikTok)'};
 S.pz={state:'idle',cuentas:[],met:[],ventas:[],err:'',del:null,busy:false,sel:'mes',cDesde:'',cHasta:'',sinRango:false,presOk:null,ads:[],adf:'todos',adc:'',adAll:false};
 const pzPer=()=>TODAY().slice(0,7);
+// Objetivos de una cuenta: la lista guardada (2 o más, ej. formularios + marca) o el objetivo único de siempre.
+const pzObjs=c=>Array.isArray(c.objetivos)&&c.objetivos.length?c.objetivos:[{tipo:c.objetivo,meta:c.meta,presupuesto:c.presupuesto}];
 // Nombre de cada tipo de resultado (singular, plural). Cada campaña cuenta el suyo, como en el Administrador de anuncios.
 const PZ_TIPO={mensajes:['conversación','conversaciones'],leads:['lead','leads'],registros:['registro','registros'],ventas:['compra','compras'],turnos:['turno','turnos'],llamadas:['llamada','llamadas'],visitas:['visita','visitas'],perfil:['visita al perfil','visitas al perfil'],clics:['clic en el enlace','clics en el enlace'],interacciones:['interacción','interacciones'],thruplay:['ThruPlay','ThruPlays'],reproducciones:['reproducción','reproducciones'],seguidores:['seguidor','seguidores'],alcance:['persona alcanzada','personas alcanzadas'],carrito:['agregado al carrito','agregados al carrito'],pago:['pago iniciado','pagos iniciados'],contenido:['vista de contenido','vistas de contenido'],conversiones:['conversión','conversiones']};
 const pzRes=(n,t)=>{const l=PZ_TIPO[t]||[t||'resultado',t||'resultados'];return pzNum(n)+' '+(Math.round(n)===1?l[0]:l[1])};
@@ -99,22 +101,22 @@ function pzCalc(c,m){
     :m.modo==='mes'?(ratio>1.05?['warn',`Se pasó ${Math.round((ratio-1)*100)}% del presupuesto`]:ratio<.85?['info',`Sobraron ${pzMoney(c.budget-spent,c.moneda)}`]:['ok','Dentro del presupuesto'])
     :ratio>1.15?['bad',`Rápido: se agota el día ${runOut}`]:ratio>1.05?['warn','Algo rápido']:ratio<.85?['info',`Lento: sobrarían ${pzMoney(c.budget-spent/m.frac,c.moneda)}`]:['ok','En línea'];
   const sales=c.salesDone!=null?c.salesDone:Math.round(c.sales*m.frac*c.perf),revenue=c.revenueDone!=null?c.revenueDone:Math.round(c.revenue*m.frac*c.perf);
-  const roas=spent?revenue/spent:0;
+  const sAll=c.spentAll!=null?c.spentAll:spent;const roas=sAll?revenue/sAll:0;
   let health=100;
   if(m.modo==='rango'){}else if(fc[0]==='bad')health-=35;else if(fc[0]==='warn')health-=15;
   if(pace[0]==='bad')health-=20;else if(pace[0]==='warn')health-=8;else if(pace[0]==='info')health-=5;
-  if(!sales)health-=6;if(c.ficha!=null&&c.ficha<50)health-=8;if(c.error)health-=25;
-  return {...c,sales,revenue,done,spent,forecast,fc,pace,ratio,roas,health:Math.max(0,health),cps:sales?spent/sales:null,cpr:done?(c.mainSpent!=null?c.mainSpent:spent)/done:null};
+  if(!sales&&!c.noSales)health-=6;if(c.ficha!=null&&c.ficha<50)health-=8;if(c.error)health-=25;
+  return {...c,sales,revenue,done,spent,forecast,fc,pace,ratio,roas,health:Math.max(0,health),cps:sales?sAll/sales:null,cpr:done?(c.mainSpent!=null?c.mainSpent:spent)/done:null};
 }
 function pzAlerts(rows,m,camps){
   const a=[];
   rows.forEach(r=>{
     if(r.error)a.push(['bad','Urgente','No se pudieron traer los datos de Meta',r.name,r.error]);
     if(m.modo!=='actual')return;
-    if(r.fc[0]==='bad')a.push(['bad','Urgente',`No llega a la meta: cierre estimado ${pzNum(r.forecast)} de ${pzNum(r.target)} ${r.goal}`,r.name,'Pronóstico de cierre de mes']);
-    if(r.pace[0]==='bad')a.push(['bad','Urgente',r.pace[1].replace('Rápido: se agota','El presupuesto se agota'),r.name,'Ritmo de gasto']);
-    if(r.pace[0]==='info'&&r.budget)a.push(['warn','Revisar',r.pace[1].replace('Lento: s','S')+' a fin de mes',r.name,'Ritmo de gasto']);
-    if(!r.sales)a.push(['warn','Revisar','Faltan las ventas reales del mes',r.name,'Pedirle al cliente cuántas ventas cerró']);
+    if(r.fc[0]==='bad')a.push(['bad','Urgente',`No llega a la meta: cierre estimado ${pzNum(r.forecast)} de ${pzNum(r.target)} ${r.goal}`,r.name+(r.obj?' · '+r.goal:''),'Pronóstico de cierre de mes']);
+    if(r.pace[0]==='bad')a.push(['bad','Urgente',r.pace[1].replace('Rápido: se agota','El presupuesto se agota'),r.name+(r.obj?' · '+r.goal:''),'Ritmo de gasto']);
+    if(r.pace[0]==='info'&&r.budget)a.push(['warn','Revisar',r.pace[1].replace('Lento: s','S')+' a fin de mes',r.name+(r.obj?' · '+r.goal:''),'Ritmo de gasto']);
+    if(!r.sales&&!r.noSales)a.push(['warn','Revisar','Faltan las ventas reales del mes',r.name,'Pedirle al cliente cuántas ventas cerró']);
   });
   const cli=Object.fromEntries(S.pz.state==='ok'?S.pz.cuentas.filter(c=>c.activo!==false).map(c=>[c.cuenta_id,c.cliente]):[]);
   (S.pz.state==='ok'?S.pz.ads||[]:[]).filter(x=>cli[x.cuenta_id]).forEach(x=>{const vivo=x.estado_campana!=='PAUSED'&&!['PAUSED','ADSET_PAUSED','CAMPAIGN_PAUSED'].includes(x.estado_conjunto);
@@ -128,13 +130,19 @@ function pzData(m){
   const real=S.pz.state==='ok'&&S.pz.cuentas.some(c=>c.activo!==false);
   if(!real)return {real,rows:PZ_DEMO.clients.map(c=>pzCalc(c,m)),camps:PZ_DEMO.camps,cur:'USD'};
   const cs=S.pz.cuentas.filter(c=>c.activo!==false);
-  const rows=cs.map(c=>{const acc=S.pz.met.find(x=>x.cuenta_id===c.cuenta_id&&x.nivel==='cuenta')||{};
+  const rows=cs.flatMap(c=>{const acc=S.pz.met.find(x=>x.cuenta_id===c.cuenta_id&&x.nivel==='cuenta')||{};
     // Resultados por tipo, sumando las campañas (registros, visitas, mensajes…). El objetivo de la cuenta es el principal.
     const ms=S.pz.met.filter(x=>x.cuenta_id===c.cuenta_id&&x.nivel==='campana');const conTipo=ms.some(x=>x.tipo);const byT={};
     ms.forEach(x=>{const t=x.tipo||(PZ_TIPO[c.objetivo]?c.objetivo:'mensajes');const o=byT[t]||(byT[t]={res:0,gasto:0});o.res+=+x.resultados||0;o.gasto+=+x.gasto||0});
     // Objetivo "Automático": el tipo de resultado donde más se invirtió
     const obj=PZ_TIPO[c.objetivo]?c.objetivo:((Object.entries(byT).sort((a,b)=>b[1].gasto-a[1].gasto)[0]||[])[0]||(acc.tipo)||'mensajes');
     const main=byT[obj]||{res:0,gasto:0};const otros=Object.fromEntries(Object.entries(byT).filter(([t,o])=>t!==obj&&o.res>0).map(([t,o])=>[t,o.res]));const r=pzRango();const vs=S.pz.ventas.filter(x=>x.cuenta===c.id&&r.meses.includes(x.periodo));const v={ventas:vs.reduce((a,x)=>a+(+x.ventas||0),0),ingresos:vs.reduce((a,x)=>a+(+x.ingresos||0),0)};
+    // Varios objetivos (ej. 70 % formularios + 30 % marca): una fila por objetivo, cada una con las campañas de su tipo
+    const ob=pzObjs(c);
+    if(ob.length>1){const mis=new Set(ob.map(o=>o.tipo));const fuera=Object.fromEntries(Object.entries(byT).filter(([t,o])=>!mis.has(t)&&o.res>0).map(([t,o])=>[t,o.res]));
+      return ob.map((o,i)=>{const b=byT[o.tipo]||{res:0,gasto:0};const pct=+c.presupuesto&&+o.presupuesto?Math.round(o.presupuesto/c.presupuesto*100):null;
+        return pzCalc({cid:c.cuenta_id,red:c.red||'meta',name:c.cliente,obj:{i,n:ob.length,pct},goal:PZ_OBJ[o.tipo]||o.tipo,target:+o.meta||0,budget:+o.presupuesto||0,done:b.res,spent:b.gasto,spentAll:i===0?+acc.gasto||0:0,
+          salesDone:i===0?+v.ventas||0:0,revenueDone:i===0?+v.ingresos||0:0,noSales:i>0,ficha:null,moneda:c.moneda,sync:c.ultimo_sync,error:i===0?c.ultimo_error:null,tipo:o.tipo,otros:i===0?fuera:{},mainSpent:b.gasto},m)})}
     return pzCalc({cid:c.cuenta_id,red:c.red||'meta',name:c.cliente,goal:(PZ_OBJ[obj]||obj)+(PZ_TIPO[c.objetivo]?'':' (auto)'),target:+c.meta||0,budget:+c.presupuesto||0,done:conTipo?main.res:+acc.resultados||0,spent:+acc.gasto||0,salesDone:+v.ventas||0,revenueDone:+v.ingresos||0,ficha:null,moneda:c.moneda,sync:c.ultimo_sync,error:c.ultimo_error,tipo:obj,otros,mainSpent:conTipo?main.gasto:null},m)});
   const camps=[];
   cs.forEach(c=>{const ms=S.pz.met.filter(x=>x.cuenta_id===c.cuenta_id&&x.nivel==='campana'&&+x.gasto>0);
@@ -270,16 +278,30 @@ function pzDetalle(){
   if(tab==='eg')body=brk(I.edad_genero||[],['Edad y género',k=>{const [a,g]=k.split('|');return a+' · '+(PZ_GEN[g]||g)}]);
   const reps=(S.pz.reps||[]).filter(r=>r.cuenta_id===c.cuenta_id||!r.cuenta_id);
   const repH=reps.length?`<section class="panel pz-sec pz-noprint"><div class="ph"><h3 class="sec-h">Informes automáticos</h3><span class="hint">Resumen semanal (lunes) e informe mensual en PDF (día 1). El cliente los ve en su portal.</span></div>${reps.map(r=>`<div class="pz-al"><div class="t">${esc(r.titulo||(r.tipo==='mensual'?'Informe mensual':'Resumen semanal'))} · ${pzFecha(r.desde)} al ${pzFecha(r.hasta)}<span>${r.archivo?`<button class="btn" data-act="pz-repdf" data-id="${esc(r.archivo)}">Bajar PDF</button>`:''}</span></div><div class="m" style="white-space:pre-wrap">${esc(r.texto||'')}</div></div>`).join('')}</section>`:'';
-  return head+kp+resH+alH+ch+repH+fichaH+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de ${PZ_RED[c.red||'meta']} vía Windsor.ai. Se actualizan una vez por día.</p>`;
+  // Varios objetivos: presupuesto repartido (ej. 70 % formularios / 30 % marca) y cómo va cada uno
+  const ob=pzObjs(c);let obH='';
+  if(ob.length>1){const R2=pzRango(),mm=pzMonth(R2),tot=ob.reduce((t,o)=>t+(+o.presupuesto||0),0);
+    const gT=t=>(I.campanas||[]).filter(k=>(k.tipo||(k.principal||{}).tipo)===t).reduce((x,k)=>x+(+k.gasto||0),0);
+    const cards=ob.map((o,i)=>{const n=(T.resultados||{})[o.tipo]||0,g=gT(o.tipo),pres=+o.presupuesto||0,pct=tot&&pres?Math.round(pres/tot*100):null;
+      const r=pzCalc({target:+o.meta||0,budget:pres,done:n,spent:g,salesDone:0,revenueDone:0,noSales:true,moneda:cur},mm);
+      const cost=(T.costo_tipo&&T.costo_tipo[o.tipo]!=null)?T.costo_tipo[o.tipo]:n?g/n:null;
+      return `<div class="pz-obj${i?' alt':''}"${pct?` style="flex:${pct} 1 0"`:''}><div class="t">${pct!=null?pct+' % · ':''}${esc(cap(PZ_OBJ[o.tipo]||o.tipo))}</div><div class="g">${pres?mo(pres)+' de presupuesto':'sin presupuesto cargado'}</div>
+        <div class="n"><b>${pzNum(n)}</b> ${esc(tn(o.tipo,n))}${+o.meta?` de ${pzNum(o.meta)}`:''}${cost!=null?(o.tipo==='alcance'?` · ${mo(cost*1000,dc)} cada mil personas`:` · ${mo(cost,dc)} c/u`):''}</div>
+        <div class="g">Invertido ${mo(g)}${pres&&mm.modo!=='rango'?` (${Math.round(g/pres*100)}%)`:''}</div>
+        ${mm.modo!=='rango'&&(+o.meta||pres)?`<div class="s">${+o.meta?`<span class="pz-s ${r.fc[0]}">${r.fc[1]}</span>`:''} ${pres?`<span class="pz-s ${r.pace[0]}">${r.pace[1]}</span>`:''}</div>`:''}</div>`}).join('');
+    obH=`<section class="panel pz-sec"><div class="ph"><h3 class="sec-h">Objetivos del cliente</h3><span class="hint">${tot?mo(tot)+' por mes · ':''}cada campaña cuenta en el objetivo de su tipo de resultado</span></div><div class="pz-objs">${cards}</div></section>`}
+  return head+kp+obH+resH+alH+ch+repH+fichaH+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de ${PZ_RED[c.red||'meta']} vía Windsor.ai. Se actualizan una vez por día.</p>`;
 }
 function vPauta(){
   if(S.pz.state==='idle')setTimeout(pzLoad,0);
   if(S.pz.det&&S.pz.state==='ok'&&S.pz.cuentas.some(c=>c.cuenta_id===S.pz.det))return pzDetalle();
   const R=pzRango(),m=pzMonth(R),act=m.modo==='actual';
   const {real,rows:rows0,camps,cur}=pzData(m);
-  const rows=rows0.slice().sort((a,b)=>a.health-b.health);
+  // Los objetivos de un mismo cliente van juntos; el cliente que necesita más atención, arriba
+  const hMin={};rows0.forEach(r=>{const k=r.cid||r.name;hMin[k]=Math.min(hMin[k]??101,r.health)});
+  const rows=rows0.slice().sort((a,b)=>hMin[a.cid||a.name]-hMin[b.cid||b.name]||String(a.cid||a.name).localeCompare(String(b.cid||b.name))||((a.obj||{}).i||0)-((b.obj||{}).i||0));
   const mo=(n,d)=>pzMoney(n,cur,d);
-  const spent=rows.reduce((s,r)=>s+r.spent,0),budget=rows.reduce((s,r)=>s+r.budget,0),rev=rows.reduce((s,r)=>s+r.revenue,0),res=rows.reduce((s,r)=>s+r.done,0);
+  const spent=rows.reduce((s,r)=>s+(r.spentAll!=null?r.spentAll:r.spent),0),budget=rows.reduce((s,r)=>s+r.budget,0),rev=rows.reduce((s,r)=>s+r.revenue,0),res=rows.reduce((s,r)=>s+r.done,0);
   const al=pzAlerts(rows,m,camps);const urg=al.filter(x=>x[0]==='bad').length;
   const kpi=(n,t,d,cls)=>`<div class="panel kpi"><span class="t">${t}</span><span class="n">${n}</span><span class="d ${cls||''}">${d}</span></div>`;
   const hc=h=>h>=75?'ok':h>=55?'warn':'bad';
@@ -307,11 +329,10 @@ function vPauta(){
   </div>
   <section class="panel pz-sec" aria-labelledby="pz-t1"><div class="ph"><h3 id="pz-t1" class="sec-h">${act?'Clientes: meta, cierre estimado y salud':m.modo==='mes'?'Clientes: cómo cerró el mes':'Clientes en el período'}</h3><span class="hint">Los que necesitan atención, arriba</span></div>
   <div class="tbl"><table><thead><tr><th>Cliente</th>${m.modo==='rango'?'<th>Objetivo</th><th>Resultados</th><th>Costo por resultado</th><th>Inversión</th>':`<th>Meta del mes</th><th>Avance</th><th>${act?'Cierre estimado':'Resultado'}</th><th>${act?'Ritmo de gasto':'Gasto vs. presupuesto'}</th>`}<th>Ventas reales</th><th class="n">Retorno</th><th class="n">Ficha IA</th><th class="n">Salud</th></tr></thead><tbody>
-  ${rows.map(r=>{const p=r.target?Math.min(100,Math.round(r.done/r.target*100)):0;const rm=(n,d)=>pzMoney(n,r.moneda||cur,d);return `<tr><td class="cn">${r.cid?`<button class="pz-link" data-act="pz-det" data-id="${esc(r.cid)}">${esc(r.name)}</button><div class="hint">${PZ_RED[r.red]||'Meta Ads'} · ver todo</div>`:`${esc(r.name)}<div class="hint">${PZ_RED[r.red]||'Meta Ads'}</div>`}</td>
-    ${m.modo==='rango'?`<td>${esc(r.goal)}</td><td><b>${r.tipo?pzRes(r.done,r.tipo):pzNum(r.done)}</b>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}</td><td>${r.cpr?rm(r.cpr,(r.moneda||cur)==='PYG'?0:2):'—'}</td><td>${rm(r.spent)}</td>`:`<td>${r.target?pzNum(r.target)+' ':''}${esc(r.goal)}</td>
-    <td><span class="hint">${pzNum(r.done)}${r.target?' / '+pzNum(r.target):''}</span>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}<div class="pz-bar"><i class="${p>=Math.round(m.frac*100)?'':'warn'}" style="width:${p}%"></i></div></td>
-    <td><b>${pzNum(r.forecast)}</b><div class="pz-s ${r.fc[0]}">${r.fc[1]}</div></td>
-    <td>${rm(r.spent)}${r.budget?` · ${Math.round(r.spent/r.budget*100)}%`:''}<div class="pz-s ${r.pace[0]}">${r.pace[1]}</div></td>`}
+  ${rows.map(r=>{const p=r.target?Math.min(100,Math.round(r.done/r.target*100)):0;const rm=(n,d)=>pzMoney(n,r.moneda||cur,d);const oTag=r.obj?`<div class="hint">Objetivo ${r.obj.i+1} de ${r.obj.n}${r.obj.pct!=null?' · '+r.obj.pct+'% del presupuesto':''}</div>`:'';
+    if(r.obj&&r.obj.i>0)return `<tr class="pz-sub"><td class="cn"><span class="hint">↳ ${esc(r.name)}</span>${oTag}</td>${pzFila(r,m,act,rm,p)}<td><span class="hint">en la fila de arriba</span></td><td class="n">—</td><td class="n"><span class="hint">—</span></td><td class="n"><span class="pz-h ${hc(r.health)}">${r.health}</span></td></tr>`;
+    return `<tr><td class="cn">${r.cid?`<button class="pz-link" data-act="pz-det" data-id="${esc(r.cid)}">${esc(r.name)}</button><div class="hint">${PZ_RED[r.red]||'Meta Ads'} · ver todo</div>`:`${esc(r.name)}<div class="hint">${PZ_RED[r.red]||'Meta Ads'}</div>`}${oTag}</td>
+    ${pzFila(r,m,act,rm,p)}
     <td>${r.sales?`${pzNum(r.sales)} ${r.sales===1?'venta':'ventas'}<div class="hint">${rm(r.cps,2)} por venta</div>`:`<span class="pz-s warn">Sin cargar</span><div class="hint">Pedir ventas al cliente</div>`}</td>
     <td class="n">${r.revenue&&r.spent?pzNum(r.roas,1):'—'}</td>
     <td class="n">${r.ficha==null?'<span class="hint">—</span>':`<span class="pz-s ${r.ficha>=80?'ok':r.ficha>=50?'warn':'bad'}">${r.ficha}%</span>`}</td>
@@ -328,6 +349,13 @@ function vPauta(){
   </div>
   ${pzAds(real)}
   ${pzSetup()}`;
+}
+// Celdas de meta, avance, cierre y ritmo de una fila del tablero (cliente u objetivo)
+function pzFila(r,m,act,rm,p){const cur=r.moneda;
+  return m.modo==='rango'?`<td>${esc(r.goal)}</td><td><b>${r.tipo?pzRes(r.done,r.tipo):pzNum(r.done)}</b>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}</td><td>${r.cpr?rm(r.cpr,(r.moneda||cur)==='PYG'?0:2):'—'}</td><td>${rm(r.spent)}</td>`:`<td>${r.target?pzNum(r.target)+' ':''}${esc(r.goal)}</td>
+    <td><span class="hint">${pzNum(r.done)}${r.target?' / '+pzNum(r.target):''}</span>${pzDesg(r.otros)?`<div class="hint">+ ${pzDesg(r.otros)}</div>`:''}<div class="pz-bar"><i class="${p>=Math.round(m.frac*100)?'':'warn'}" style="width:${p}%"></i></div></td>
+    <td><b>${pzNum(r.forecast)}</b><div class="pz-s ${r.fc[0]}">${r.fc[1]}</div></td>
+    <td>${rm(r.spent)}${r.budget?` · ${Math.round(r.spent/r.budget*100)}%`:''}<div class="pz-s ${r.pace[0]}">${r.pace[1]}</div></td>`;
 }
 function pzCampAds(c){if(!c.id)return '<span class="hint">—</span>';const ads=(S.pz.ads||[]).filter(a=>a.cuenta_id===c.cuenta&&a.campana_id===c.id);if(!ads.length)return '<span class="hint">—</span>';const k=pzAdCount(ads);
   return `<span class="${k.act?'':'hint'}">${k.act} ${k.act===1?'activo':'activos'}</span>${k.rej?` <span class="pz-s bad">· ${k.rej} rechazado${k.rej>1?'s':''}</span>`:''}${k.iss?` <span class="pz-s warn">· ${k.iss} con problemas</span>`:''}<div class="hint">${k.tot} en total</div>`}
@@ -360,10 +388,12 @@ function pzAds(real){
   </tbody></table></div>${list.length>shown.length?`<div style="padding:10px 16px"><button class="btn" data-act="pz-adall">Ver los ${list.length} anuncios</button></div>`:''}`:'<div class="empty">No hay anuncios con ese estado.</div>'}</section>`;
 }
 /* Cuentas conectadas: alta de cuentas de Meta y carga de ventas reales del mes */
+// Cuántos objetivos se están editando en una cuenta (los guardados, más o menos los que se agregan o quitan antes de guardar)
+const pzNObj=c=>Math.max(1,(S.pz.nObj||{})[c.id]??pzObjs(c).length);
 function pzSetup(){
   if(S.pz.state==='missing'||S.pz.state==='idle'||S.pz.state==='loading')return '';
   if(S.pz.state==='error')return '';
-  const per=pzEditPer();const objSel=(id,v)=>`<select class="in" id="${id}" aria-label="Objetivo">${Object.keys(PZ_OBJ).map(k=>`<option value="${k}" ${v===k?'selected':''}>${PZ_OBJ[k]}</option>`).join('')}</select>`;
+  const per=pzEditPer();const objSel=(id,v,sinAuto)=>`<select class="in" id="${id}" aria-label="Objetivo">${Object.keys(PZ_OBJ).filter(k=>!(sinAuto&&k==='auto')).map(k=>`<option value="${k}" ${v===k?'selected':''}>${PZ_OBJ[k]}</option>`).join('')}</select>`;
   const num=(id,v,lbl,ph)=>`<input class="in pz-in" id="${id}" type="number" min="0" step="any" inputmode="decimal" value="${v==null?'':esc(v)}" aria-label="${lbl}" placeholder="${ph||''}">`;
   // Montos con separador de miles (Gs. 2.500.000) para que se lea bien
   const amt=(id,v,lbl,ph,cur)=>`<input class="in pz-in" id="${id}" type="text" inputmode="numeric" value="${v==null||v===''?'':pzNum(v,cur==='PYG'?0:2).replace(/,00$/,'')}" aria-label="${lbl}" placeholder="${ph||''}">${v&&cur==='PYG'&&v<100000?'<div class="pz-s warn" style="font-size:11px;margin-top:3px">¿Seguro? Es muy poco en Gs.</div>':''}`;
@@ -372,7 +402,11 @@ function pzSetup(){
   return `<section class="panel pz-sec" aria-labelledby="pz-t4"><div class="ph"><h3 id="pz-t4" class="sec-h">Cuentas de Meta conectadas</h3><span class="hint">Meta y presupuesto mensuales · ventas de ${fmonth(per)}</span></div>
   <div class="tbl"><table class="pz-cfg"><thead><tr><th>Cliente</th><th>Cuenta publicitaria</th><th>Objetivo</th><th>Meta del mes</th><th>Presupuesto del mes${curLbl}</th><th>Ventas de ${esc(fmonth(per).split(' ')[0].toLowerCase())}</th><th>Ingresos${curLbl}</th><th>Estado</th><th></th></tr></thead><tbody>
   ${S.pz.cuentas.map(c=>{const v=S.pz.ventas.find(x=>x.cuenta===c.id&&x.periodo===per)||{};return `<tr><td class="cn">${esc(c.cliente)}</td><td><span class="hint">${PZ_RED[c.red||'meta']} · ${esc(c.cuenta_id)}</span></td>
-    <td>${objSel('pz-obj-'+c.id,c.objetivo)}</td><td>${num('pz-meta-'+c.id,c.meta,'Meta del mes')}</td><td>${amt('pz-pres-'+c.id,c.presupuesto,'Presupuesto del mes','2.500.000',c.moneda)}</td>
+    ${(()=>{// Uno o varios objetivos (ej. formularios + marca), cada uno con su meta y su presupuesto
+      const ob=pzObjs(c),n=pzNObj(c),sf=i=>i?'-'+i:'',o=i=>ob[i]||{};
+      const col=f=>Array.from({length:n},(_,i)=>`<div class="pz-ob">${f(i)}</div>`).join('');
+      return `<td>${col(i=>objSel('pz-obj-'+c.id+sf(i),i<ob.length?o(i).tipo:'alcance',n>1)+(i&&i===n-1?`<button class="btn ghost pz-x" data-act="pz-obj-del" data-id="${c.id}" aria-label="Quitar objetivo">×</button>`:''))}${(c.red||'meta')==='meta'&&n<4?`<button class="btn ghost pz-add-obj" data-act="pz-obj-add" data-id="${c.id}">+ Objetivo</button>`:''}</td>
+        <td>${col(i=>num('pz-meta-'+c.id+sf(i),o(i).meta,'Meta del mes'))}</td><td>${col(i=>amt('pz-pres-'+c.id+sf(i),o(i).presupuesto,'Presupuesto del mes','2.500.000',c.moneda))}${n>1&&+c.presupuesto?`<div class="hint">Total ${pzMoney(c.presupuesto,c.moneda)}</div>`:''}</td>`})()}
     <td>${num('pz-ven-'+c.id,v.ventas,'Ventas reales del mes')}</td><td>${amt('pz-ing-'+c.id,v.ingresos,'Ingresos del mes','',c.moneda)}</td>
     <td>${c.ultimo_error?`<span class="pz-s bad">Error</span><div class="hint pz-err">${esc(c.ultimo_error)}</div>`:`<span class="pz-s ${c.ultimo_sync?'ok':'warn'}">${c.ultimo_sync?'Conectada':'Esperando datos'}</span><div class="hint">${pzAgo(c.ultimo_sync)}</div>`}</td>
     <td style="white-space:nowrap"><button class="btn" data-act="pz-save" data-id="${c.id}">Guardar</button> <button class="btn" data-act="pz-del" data-id="${c.id}">${S.pz.del===c.id?'¿Seguro? Quitar':'Quitar'}</button></td></tr>`}).join('')}
@@ -380,7 +414,7 @@ function pzSetup(){
     <td><select class="in" id="pz-new-red" aria-label="Red" style="margin-bottom:4px"><option value="meta">Meta Ads</option><option value="google">Google Ads</option><option value="tiktok">TikTok Ads</option></select><input class="in pz-in" id="pz-new-act" placeholder="act_123456789" aria-label="Cuenta publicitaria"></td><td>${objSel('pz-new-obj','auto')}</td><td>${num('pz-new-meta',null,'Meta del mes','500')}</td><td>${amt('pz-new-pres',null,'Presupuesto del mes','2.500.000')}</td><td></td><td></td><td></td>
     <td><button class="btn pri" data-act="pz-add">${I.plus}Conectar</button></td></tr>
   </tbody></table></div>
-  <p class="hint" style="padding:0 16px 14px;margin:0">El número de cuenta está en el Administrador de anuncios de Meta, arriba a la izquierda. Presupuesto e ingresos van en la moneda de la cuenta, con el monto completo (Gs. 2.500.000, no 2.500). Ventas e ingresos los informa el cliente cada mes: elegí arriba un mes anterior para cargar los suyos.</p></section>`;
+  <p class="hint" style="padding:0 16px 14px;margin:0">El número de cuenta está en el Administrador de anuncios de Meta, arriba a la izquierda. Presupuesto e ingresos van en la moneda de la cuenta, con el monto completo (Gs. 2.500.000, no 2.500). Ventas e ingresos los informa el cliente cada mes: elegí arriba un mes anterior para cargar los suyos. Si el cliente trabaja dos objetivos a la vez (ej. formularios y marca), tocá <b>+ Objetivo</b> y cargá la meta y el presupuesto de cada uno: las campañas de reconocimiento cuentan en alcance.</p></section>`;
 }
 async function pzAct(a,id){
   const v=x=>{const el=document.getElementById(x);return el?el.value.trim():''};const n=x=>v(x)===''?null:Number(v(x));
@@ -396,16 +430,26 @@ async function pzAct(a,id){
       if(red!=='meta'&&!/^[\d-]{5,}$/.test(act)){toast('Revisá el número de cuenta: el ID de la cuenta, tal como aparece en Windsor.ai.',1);return}
       await BO.pauta.saveCuenta({client_id:cid,cliente:cl.name,red,cuenta_id:red==='meta'?(act.startsWith('act_')?act:'act_'+act):act,objetivo:red==='meta'?v('pz-new-obj'):'conversiones',meta:n('pz-new-meta'),presupuesto:m$('pz-new-pres')});
       toast('Cuenta conectada. Los datos llegan en la próxima actualización.')}
-    if(a==='pz-save'){const c0=S.pz.cuentas.find(c=>c.id===id)||{};const obj=v('pz-obj-'+id);const cambio=obj&&obj!==c0.objetivo;
-      const row={id,objetivo:obj,meta:n('pz-meta-'+id),presupuesto:m$('pz-pres-'+id)};
+    if(a==='pz-save'){const c0=S.pz.cuentas.find(c=>c.id===id)||{};
+      // Lista de objetivos de la fila: si hay más de uno, objetivo/meta = el primero y presupuesto = la suma
+      const ob=Array.from({length:pzNObj(c0)},(_,i)=>{const sf=i?'-'+i:'';return {tipo:v('pz-obj-'+id+sf),meta:n('pz-meta-'+id+sf),presupuesto:m$('pz-pres-'+id+sf)}});
+      if(ob.length>1&&new Set(ob.map(o=>o.tipo)).size<ob.length){toast('Hay dos objetivos con el mismo tipo de resultado. Elegí uno distinto para cada uno (ej. leads y alcance).',1);return}
+      const varios=ob.length>1,obj=ob[0].tipo;const cambio=obj&&obj!==c0.objetivo;
+      const row={id,objetivo:obj,meta:ob[0].meta,presupuesto:varios?ob.reduce((t,o)=>t+(+o.presupuesto||0),0)||null:ob[0].presupuesto};
+      if(varios||Array.isArray(c0.objetivos))row.objetivos=varios?ob:null;
       // Si cambia el objetivo, el robot vuelve a contar el último año con el objetivo nuevo
       if(cambio){try{await BO.pauta.saveCuenta(Object.assign({historial:false},row))}catch(e){if(!/historial/i.test(e.message||''))throw e;await BO.pauta.saveCuenta(row)}}
       else await BO.pauta.saveCuenta(row);
+      if(S.pz.nObj)delete S.pz.nObj[id];
       await BO.pauta.saveVentas({cuenta:id,periodo:pzEditPer(),ventas:n('pz-ven-'+id),ingresos:m$('pz-ing-'+id)});S.pz.presOk=null;
       if(cambio){toast('Guardado. Recalculando resultados con el objetivo nuevo…');S.pz.busy=true;render();try{await BO.pauta.sync()}finally{S.pz.busy=false}}
       toast('Guardado')}
+    if(a==='pz-obj-add'||a==='pz-obj-del'){const c0=S.pz.cuentas.find(c=>c.id===id);if(!c0)return;S.pz.nObj=S.pz.nObj||{};S.pz.nObj[id]=Math.min(4,Math.max(1,pzNObj(c0)+(a==='pz-obj-add'?1:-1)));
+      // Lo que ya se escribió en la fila no se pierde al agregar o quitar un objetivo
+      const keep={};document.querySelectorAll(`[id^="pz-"][id*="${id}"]`).forEach(el=>{if('value' in el)keep[el.id]=el.value});
+      render();Object.entries(keep).forEach(([k,x])=>{const el=document.getElementById(k);if(el)el.value=x});return}
     if(a==='pz-del'){if(S.pz.del!==id){S.pz.del=id;render();return}S.pz.del=null;await BO.pauta.delCuenta(id);toast('Cuenta quitada')}
     if(a==='pz-sync'){S.pz.busy=true;render();const r=await BO.pauta.sync();S.pz.busy=false;const cs=(r&&r.cuentas)||[];const bad=cs.filter(x=>!x.ok);toast(!cs.length?'No hay cuentas activas para actualizar':bad.length?`${bad[0].cliente}: ${bad[0].error}`+(bad.length>1?` (y ${bad.length-1} más)`:''):'Datos actualizados',!!bad.length)}
-  }catch(e){S.pz.busy=false;toast('No se pudo: '+((e&&e.message)||'error'),1)}
+  }catch(e){S.pz.busy=false;const msg=(e&&e.message)||'error';toast(/objetivos/i.test(msg)?'Falta un paso en Supabase para guardar varios objetivos: correr supabase/pauta/10_varios_objetivos.sql.':'No se pudo: '+msg,1)}
   await pzLoad();
 }

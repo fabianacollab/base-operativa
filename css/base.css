@@ -716,3 +716,10 @@ button,a,[data-act],select,input,label{touch-action:manipulation;-webkit-tap-hig
 .ag-sat.ok{background:var(--ok-soft);color:var(--ok)}.ag-sat.warn{background:var(--warn-soft);color:var(--warn)}.ag-sat.bad{background:var(--bad-soft);color:var(--bad)}
 .ag-iares{padding:0 16px 16px;white-space:pre-wrap;line-height:1.55;font-size:14.5px}
 @media (max-width:760px){.panel .ph .tools{flex-wrap:wrap;justify-content:flex-end;gap:6px}}
+/* Pauta: varios objetivos por cliente (ej. 70 % formularios + 30 % marca) */
+.pz-cfg .pz-ob{display:flex;gap:4px;align-items:center} .pz-cfg .pz-ob+.pz-ob{margin-top:6px} .pz-cfg .pz-x{padding:2px 8px;min-width:0} .pz-cfg .pz-add-obj{margin-top:6px;padding:3px 8px;font-size:12px}
+.pz-objs{display:flex;flex-wrap:wrap;gap:0;margin:4px 16px 14px;border-radius:12px;overflow:hidden}
+.pz-obj{flex:1 1 0;min-width:220px;padding:16px 18px;background:#262624;color:#fff} .pz-obj.alt{background:#c4a66a;color:#262624}
+.pz-obj .t{font-weight:700;font-size:16px} .pz-obj .g{font-size:13px;opacity:.85;margin-top:2px} .pz-obj .n{margin-top:10px;font-size:14px} .pz-obj .n b{font-size:22px} .pz-obj .s{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.pz-obj .pz-s{background:rgba(255,255,255,.9);border-radius:6px;padding:1px 6px}
+tr.pz-sub td{border-top:0}
