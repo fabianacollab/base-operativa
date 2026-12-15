@@ -135,7 +135,9 @@ async function windsor(key: string, cuenta: string, dims: string[], desde: strin
     if (r.status === 401 || r.status === 403 || /api.?key/i.test(m)) throw new Error("Windsor.ai rechazó la clave. Revisar WINDSOR_API_KEY en Supabase (Edge Functions > Secrets).");
     throw new Error(`Windsor.ai: ${m}`);
   }
-  return j.data.map((x) => {
+  const propia = cuenta.replace(/^act_/, "");
+  // Por las dudas: solo filas de esta cuenta.
+  return j.data.filter((x) => x.account_id == null || String(x.account_id).replace(/^act_/, "") === propia).map((x) => {
     const imp = Number(x.impressions) || 0, cl = Number(x.clicks) || 0;
     return {
       ...x,
@@ -482,7 +484,34 @@ Deno.serve(async (req) => {
     return json({ rango: { desde, hasta }, filas: out });
   }
 
-  const lotes = async (tabla: string, filas: Fila[]) => {
+  // Claves de cada tabla. Si Windsor trae dos filas con la misma clave (por ejemplo una campaña que cambió de nombre
+  // u objetivo en el mes), se suman en una sola: si no, Postgres rechaza todo el lote ("cannot affect row a second time").
+  const CLAVES: Record<string, string[]> = {
+    pauta_metricas: ["cuenta_id", "periodo", "nivel", "item_id"], pauta_dia: ["cuenta_id", "fecha", "item_id"],
+    pauta_diario: ["cuenta_id", "fecha"], pauta_anuncios: ["cuenta_id", "ad_id"],
+  };
+  const SUMAR = ["gasto", "impresiones", "clics", "resultados"];
+  const unir = (tabla: string, filas: Fila[]) => {
+    const k = CLAVES[tabla];
+    if (!k) return filas;
+    const m = new Map<string, Fila>();
+    for (const f of filas) {
+      const id = k.map((c) => String(f[c] ?? "")).join("|"), prev = m.get(id);
+      if (!prev) { m.set(id, { ...f }); continue; }
+      if (tabla === "pauta_anuncios") { m.set(id, { ...prev, ...f }); continue; }
+      for (const c of SUMAR) if (c in f || c in prev) prev[c] = (Number(prev[c]) || 0) + (Number(f[c]) || 0);
+      if (prev.desglose || f.desglose) {
+        const d: Record<string, number> = { ...((prev.desglose || {}) as Record<string, number>) };
+        for (const [t, n] of Object.entries((f.desglose || {}) as Record<string, number>)) d[t] = (d[t] || 0) + n;
+        prev.desglose = d;
+      }
+      if ("ctr" in prev) prev.ctr = Number(prev.impresiones) ? Number(prev.clics) / Number(prev.impresiones) * 100 : null;
+      for (const c of ["alcance", "frecuencia"]) if (c in prev) prev[c] = Math.max(Number(prev[c]) || 0, Number(f[c]) || 0) || null;
+    }
+    return [...m.values()];
+  };
+  const lotes = async (tabla: string, todasFilas: Fila[]) => {
+    const filas = unir(tabla, todasFilas);
     for (let i = 0; i < filas.length; i += 500) {
       let { error: e } = await admin.from(tabla).upsert(filas.slice(i, i + 500));
       // Si todavía no se corrió 06_tipo_resultado.sql no existen "tipo" ni "desglose": se guarda sin ellas.
