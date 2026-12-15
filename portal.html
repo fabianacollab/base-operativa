@@ -80,6 +80,7 @@ h2{font-size:17px;font-weight:600}
 .sales{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}.col>.card{flex:0 0 auto}.col>.card:last-child{flex:1 1 auto}
 .sales{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.encn{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.encn button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-weight:600}.encn button.on{background:var(--pink,#c4244d);color:#fff;border-color:transparent}.cl{list-style:none;margin:6px 0 0;padding:0}.cl li{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}.cl-t{min-width:0}.cl-t small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.cl-c{margin:6px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap}.cl-a{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none;max-width:60%}@media(max-width:640px){.cl li{flex-direction:column}.cl-a{max-width:none;justify-content:flex-start}}
 .vl{list-style:none;margin:14px 0 0;padding:0;max-height:180px;overflow:auto;border-top:1px solid var(--line)}.vl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13.5px}.vl small{display:block;color:var(--muted)}.vl button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px}
 .res{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.res .on{border-color:var(--pink)}.res small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.res .d{margin-top:4px;font-size:12px;background:none;border:0;padding:0;border-radius:0}
 .donde{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}.donde h3{font-size:14px;margin-bottom:10px}
@@ -191,7 +192,7 @@ const VER=Q.get('ver'); // vista previa desde Base (solo Dirección)
 /* ---------- idiomas ---------- */
 const LOC={es:'es-PY',en:'en-US',pt:'pt-BR'};
 const TX={
-es:{titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entrá con el mail y la contraseña que te pasó tu agencia.',mail:'Mail',clave:'Contraseña',entrar:'Entrar',entrando:'Entrando…',olvido:'¿Te olvidaste la contraseña? Pedile una nueva a tu agencia.',saliste:'Saliste de tu panel.',
+es:{encT:'¿Cómo te sentiste con Collab este mes?',encS:'Del 0 al 10, ¿qué tan probable es que nos recomiendes?',encC:'¿Algo que quieras contarnos? (opcional)',encOk:'¡Gracias por tu respuesta!',encLuego:'Más tarde',contT:'Contenidos para aprobar',contS:'Revisá cada pieza y aprobala o pedí cambios.',contVer:'Ver pieza',contOk:'Aprobar',contCamb:'Pedir cambios',contPend:'Esperando tu OK',contAprob:'Aprobado',contCambE:'Pediste cambios',contQue:'¿Qué cambio necesitás?',contEnv:'Enviar',contGracias:'¡Gracias! El equipo ya recibió tu respuesta.',contVacio:'No hay piezas esperando tu aprobación.',titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entrá con el mail y la contraseña que te pasó tu agencia.',mail:'Mail',clave:'Contraseña',entrar:'Entrar',entrando:'Entrando…',olvido:'¿Te olvidaste la contraseña? Pedile una nueva a tu agencia.',saliste:'Saliste de tu panel.',
  act:'Actualizado',sinDatos:'todavía sin datos',recien:'recién',haceMin:'hace {n} min',haceH:'hace {n} h',haceD:'hace {n} días',
  hola:'Hola{n}, así va tu publicidad este mes',cerro:'Así cerró tu publicidad en {m}',rangoT:'Así va tu publicidad',del:'Del {a} al {b}',redes:'Facebook e Instagram',frec:'Frecuencia',frecH:'Veces que cada persona vio tus anuncios',cpm:'Costo por mil',cpmH:'Lo que cuesta mostrar tus anuncios 1.000 veces',clicsE:'Clics en el enlace',clicsEH:'Fueron a tu web o a escribirte',ctrE:'CTR del enlace',todosRes:'Todos tus resultados',todosResS:'Lo que lograron tus anuncios en este período, comparado con el anterior.',cadaUno:'{c} c/u',valorCompras:'Valor de las compras',roas:'Retorno (ROAS)',roasH:'Por cada Gs. 1 invertido',dondeT:'Dónde y a quién se mostraron',platT:'Plataformas',edadT:'Edad y género',ubicT:'Ubicaciones',hombres:'Hombres',mujeres:'Mujeres',
  demo:'<b>Datos de ejemplo.</b> Así ve el cliente su panel. Los números son ficticios.',vista:'<b>Vista previa.</b> Estás viendo exactamente lo que ve este cliente.',
@@ -214,7 +215,7 @@ es:{titulo:'Panel de publicidad',entrarT:'Tu panel de publicidad',entrarS:'Entr�
  iaS1:'¿Cómo viene mi publicidad este mes?',iaS2:'¿Qué campaña funciona mejor y por qué?',iaS3:'¿Por qué me rechazaron anuncios?',
  objetivos:{mensajes:['mensaje','mensajes','mensajes de WhatsApp','cliente que escribe'],leads:['contacto','contactos','contactos interesados','persona interesada'],ventas:['compra','compras','compras en tu web','compra'],turnos:['turno','turnos','turnos agendados','turno'],llamadas:['llamada','llamadas','llamadas','llamada'],registros:['registro','registros','registros en tu web','persona que se registra'],visitas:['visita','visitas','visitas a tu web','visita'],clics:['clic','clics','clics en el enlace','clic'],interacciones:['interacción','interacciones','interacciones con tus publicaciones','interacción'],thruplay:['ThruPlay','ThruPlays','videos vistos 15 segundos o más','ThruPlay'],reproducciones:['reproducción','reproducciones','reproducciones de video','reproducción'],seguidores:['seguidor','seguidores','seguidores nuevos','seguidor nuevo'],alcance:['persona alcanzada','personas alcanzadas','personas alcanzadas','persona alcanzada'],carrito:['agregado al carrito','agregados al carrito','productos agregados al carrito','agregado al carrito'],pago:['pago iniciado','pagos iniciados','pagos iniciados','pago iniciado'],contenido:['vista de producto','vistas de producto','vistas de producto','vista de producto'],conversiones:['conversión','conversiones','conversiones','conversión']},
  meses:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']},
-en:{titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:'Sign in with the email and password your agency sent you.',mail:'Email',clave:'Password',entrar:'Sign in',entrando:'Signing in…',olvido:'Forgot your password? Ask your agency for a new one.',saliste:'You signed out.',
+en:{encT:'How was Collab this month?',encS:'From 0 to 10, how likely are you to recommend us?',encC:'Anything you want to tell us? (optional)',encOk:'Thanks for your answer!',encLuego:'Later',contT:'Content to approve',contS:'Review each piece and approve it or ask for changes.',contVer:'View piece',contOk:'Approve',contCamb:'Ask for changes',contPend:'Waiting for you',contAprob:'Approved',contCambE:'Changes requested',contQue:'What should we change?',contEnv:'Send',contGracias:'Thanks! The team got your answer.',contVacio:'Nothing waiting for your approval.',titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:'Sign in with the email and password your agency sent you.',mail:'Email',clave:'Password',entrar:'Sign in',entrando:'Signing in…',olvido:'Forgot your password? Ask your agency for a new one.',saliste:'You signed out.',
  act:'Updated',sinDatos:'no data yet',recien:'just now',haceMin:'{n} min ago',haceH:'{n} h ago',haceD:'{n} days ago',
  hola:'Hi{n}, here is how your ads are doing this month',cerro:'How your ads closed in {m}',rangoT:'How your ads are doing',del:'From {a} to {b}',redes:'Facebook and Instagram',frec:'Frequency',frecH:'Times each person saw your ads',cpm:'Cost per 1,000',cpmH:'What it costs to show your ads 1,000 times',clicsE:'Link clicks',clicsEH:'Went to your website or messaged you',ctrE:'Link CTR',todosRes:'All your results',todosResS:'What your ads achieved this period, compared with the previous one.',cadaUno:'{c} each',valorCompras:'Purchase value',roas:'Return (ROAS)',roasH:'For every 1 spent',dondeT:'Where and to whom they were shown',platT:'Platforms',edadT:'Age and gender',ubicT:'Placements',hombres:'Men',mujeres:'Women',
  demo:'<b>Sample data.</b> This is what your client sees. The numbers are made up.',vista:'<b>Preview.</b> You are seeing exactly what this client sees.',
@@ -237,7 +238,7 @@ en:{titulo:'Advertising dashboard',entrarT:'Your advertising dashboard',entrarS:
  iaS1:'How are my ads doing this month?',iaS2:'Which campaign works best and why?',iaS3:'Why were some of my ads rejected?',
  objetivos:{mensajes:['message','messages','WhatsApp messages','customer who writes'],leads:['lead','leads','interested contacts','interested person'],ventas:['purchase','purchases','purchases on your website','purchase'],turnos:['booking','bookings','booked appointments','booking'],llamadas:['call','calls','calls','call'],registros:['sign-up','sign-ups','sign-ups on your website','person who signs up'],visitas:['visit','visits','website visits','visit'],clics:['link click','link clicks','link clicks','link click'],interacciones:['engagement','engagements','post engagements','engagement'],thruplay:['ThruPlay','ThruPlays','videos watched 15+ seconds','ThruPlay'],reproducciones:['video play','video plays','video plays','video play'],seguidores:['follower','followers','new followers','new follower'],alcance:['person reached','people reached','people reached','person reached'],carrito:['add to cart','adds to cart','adds to cart','add to cart'],pago:['checkout started','checkouts started','checkouts started','checkout started'],contenido:['product view','product views','product views','product view'],conversiones:['conversion','conversions','conversions','conversion']},
  meses:['January','February','March','April','May','June','July','August','September','October','November','December']},
-pt:{titulo:'Painel de publicidade',entrarT:'Seu painel de publicidade',entrarS:'Entre com o e-mail e a senha que sua agência enviou.',mail:'E-mail',clave:'Senha',entrar:'Entrar',entrando:'Entrando…',olvido:'Esqueceu a senha? Peça uma nova à sua agência.',saliste:'Você saiu do painel.',
+pt:{encT:'Como foi a Collab este mês?',encS:'De 0 a 10, qual a chance de nos recomendar?',encC:'Quer nos contar algo? (opcional)',encOk:'Obrigado pela resposta!',encLuego:'Depois',contT:'Conteúdos para aprovar',contS:'Revise cada peça e aprove ou peça ajustes.',contVer:'Ver peça',contOk:'Aprovar',contCamb:'Pedir ajustes',contPend:'Aguardando você',contAprob:'Aprovado',contCambE:'Ajustes pedidos',contQue:'O que precisamos mudar?',contEnv:'Enviar',contGracias:'Obrigado! A equipe recebeu sua resposta.',contVacio:'Nada aguardando sua aprovação.',titulo:'Painel de publicidade',entrarT:'Seu painel de publicidade',entrarS:'Entre com o e-mail e a senha que sua agência enviou.',mail:'E-mail',clave:'Senha',entrar:'Entrar',entrando:'Entrando…',olvido:'Esqueceu a senha? Peça uma nova à sua agência.',saliste:'Você saiu do painel.',
  act:'Atualizado',sinDatos:'ainda sem dados',recien:'agora',haceMin:'há {n} min',haceH:'há {n} h',haceD:'há {n} dias',
  hola:'Olá{n}, veja como vai sua publicidade este mês',cerro:'Como fechou sua publicidade em {m}',rangoT:'Como vai sua publicidade',del:'De {a} a {b}',redes:'Facebook e Instagram',frec:'Frequência',frecH:'Vezes que cada pessoa viu seus anúncios',cpm:'Custo por mil',cpmH:'Quanto custa exibir seus anúncios 1.000 vezes',clicsE:'Cliques no link',clicsEH:'Foram ao seu site ou escreveram para você',ctrE:'CTR do link',todosRes:'Todos os seus resultados',todosResS:'O que seus anúncios alcançaram neste período, comparado com o anterior.',cadaUno:'{c} cada',valorCompras:'Valor das compras',roas:'Retorno (ROAS)',roasH:'Para cada 1 investido',dondeT:'Onde e para quem foram exibidos',platT:'Plataformas',edadT:'Idade e gênero',ubicT:'Posicionamentos',hombres:'Homens',mujeres:'Mulheres',
  demo:'<b>Dados de exemplo.</b> É assim que o cliente vê o painel. Os números são fictícios.',vista:'<b>Pré-visualização.</b> Você está vendo exatamente o que este cliente vê.',
@@ -330,6 +331,7 @@ async function cargar(){
   try{
     S.d=DEMO?demoFull(r):VER?await api('admin_vista',{id:VER,...r},baseJwt()):await api('datos',r);
     render();
+    if(!DEMO&&!VER&&!S.contPedido){S.contPedido=1;cargarCont()}
   }catch(x){
     if(VER){$('#app').innerHTML=`<div class="loading">${esc(x.message)}. Abrí esta vista desde Base con tu usuario de Dirección.</div>`;return}
     if(x.status===401){localStorage.removeItem(KEY);S.sesion='';vLogin(S.d?x.message:'');return}
@@ -433,6 +435,7 @@ function render(){
   ${S.sel==='custom'?`<form class="custom" id="cf">${T('desde')} <input type="date" id="cd" required value="${esc(S.desde)}" max="${ymd(hoy)}"> ${T('hasta')} <input type="date" id="ch" required value="${esc(S.hasta)}" max="${ymd(hoy)}"> <button class="btn sm">${T('aplicar')}</button></form>`:''}
   ${DEMO?`<div class="banner">${T('demo')}</div>`:''}
   ${VER?`<div class="banner">${T('vista')}</div>`:''}
+  ${encHtml()}${contHtml()}
   ${!d.conectado?`<div class="card empty" style="margin-top:24px">${T('conectando')}</div>`:`
   <div class="hero ${n<2?'one':''}">${hero}</div>
   <div class="kpis ${kpis.length===4||kpis.length===8?'k4':''}" ${C&&kpis.length!==8?'style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"':''}>${kpis.join('')}</div>
@@ -443,7 +446,7 @@ function render(){
    ${camps.map(c=>{const s=est(c);return `<tr><td>${esc(c.nombre)}${C&&C.redes&&C.redes.length>1?` <span class="st n">${esc(RED[c.red]||c.red)}</span>`:''}<small>${[c.anuncios!=null?(c.anuncios===1?T('unAd'):T('nAds',{n:num(c.anuncios)})):'',C&&c.ctr!=null?T('ctrE')+' '+num(c.ctr,2)+'%':'',C&&c.frecuencia!=null?T('frec')+' '+num(c.frecuencia,2):''].filter(Boolean).join(' · ')}</small></td>${montos?`<td class="hide-m">${money(c.gasto,cur)}</td>`:''}<td class="hide-m">${num(c.clics)}</td><td>${c.resultados?num(c.resultados)+' '+(c.resultados===1?obDe(c.tipo)[0]:obDe(c.tipo)[1]):num(c.impresiones)+' '+T('impresiones')}</td>${montos?`<td>${c.resultados?money(c.gasto/c.resultados,cur):'—'}</td>`:''}<td class="hide-m"><span class="st ${s[0]}">${s[1]}</span></td></tr>`}).join('')}</table></div>`:`<div class="empty">${T('sinCamp')}</div>`}</div>
   ${anunciosHtml(d,montos,cur,ob)}${reportesHtml(d)}`:''}`}
   <footer><span>${T('pie')}</span><span>${T('hecho')}</span></footer></div>
-  ${S.modal==='pw'?vClave():''}${S.modal==='ventas'?vVentas():''}`;
+  ${S.modal==='pw'?vClave():''}${S.modal==='ventas'?vVentas():''}${S.modal==='cont'?vCont():''}`;
   chart();
   $('#per').onchange=e=>{S.sel=e.target.value;if(S.sel==='custom'){render();return}cargar()};
   const cf=$('#cf');if(cf)cf.onsubmit=e=>{e.preventDefault();S.desde=$('#cd').value;S.hasta=$('#ch').value;if(S.desde>S.hasta){const x=S.desde;S.desde=S.hasta;S.hasta=x}cargar()};
@@ -454,9 +457,41 @@ function render(){
   document.querySelectorAll('[data-adtab]').forEach(b=>b.onclick=()=>{S.adsTab=b.dataset.adtab;render()});
   if(S.modal==='pw')bindClave();
   if(S.modal==='ventas')bindVentas();
+  bindCont();bindEnc();
   const vb=$('#vb');if(vb)vb.onclick=()=>{if(VER){aviso(T('ventasVer'));return}S.modal='ventas';S.err='';render()};
   document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>abrirPdf(b.dataset.pdf));
   renderIA();
+}
+/* ---------- contenidos para aprobar (Base > Calendario) ---------- */
+async function cargarCont(){try{S.cont=await api('contenidos',{});render()}catch(x){}
+  try{const e=await api('encuesta',{});if(e.pedir&&sessionStorage.getItem('enc-luego')!==e.mes){S.enc={mes:e.mes,nota:null};render()}}catch(x){}}
+function encHtml(){if(!S.enc)return '';
+  return `<div class="card enc" style="margin:18px 0"><h2>${T('encT')}</h2><p class="lab">${T('encS')}</p><div class="encn">${Array.from({length:11},(_,i)=>`<button class="${S.enc.nota===i?'on':''}" data-enc="${i}">${i}</button>`).join('')}</div>
+   ${S.enc.nota!=null?`<label for="enc-c" class="lab" style="display:block;margin-top:12px">${T('encC')}</label><textarea class="in" id="enc-c" rows="3" maxlength="1000">${esc(S.enc.c||'')}</textarea>`:''}
+   ${S.err&&S.enc.err?`<p class="msg">${esc(S.err)}</p>`:''}<div class="acts" style="margin-top:12px"><button class="btn sm" id="enc-x">${T('encLuego')}</button>${S.enc.nota!=null?`<button class="btn sm pri" id="enc-ok" ${S.busy?'disabled':''}>${T('contEnv')}</button>`:''}</div></div>`}
+function bindEnc(){if(!S.enc)return;document.querySelectorAll('[data-enc]').forEach(b=>b.onclick=()=>{const c=$('#enc-c');if(c)S.enc.c=c.value;S.enc.nota=+b.dataset.enc;render()});
+  const x=$('#enc-x');if(x)x.onclick=()=>{sessionStorage.setItem('enc-luego',S.enc.mes);S.enc=null;render()};
+  const ok=$('#enc-ok');if(ok)ok.onclick=async()=>{S.busy=true;try{await api('encuesta_responder',{nota:S.enc.nota,comentario:($('#enc-c')||{}).value||''});S.busy=false;S.enc=null;render();aviso(T('encOk'))}catch(e){S.busy=false;S.err=e.message;S.enc.err=1;render()}}}
+function contHtml(){
+  const L=(S.cont&&S.cont.piezas)||[];if(!L.length)return '';
+  const pend=L.filter(p=>p.aprob==='pendiente').length;
+  const est={pendiente:['b','contPend'],aprobado:['g','contAprob'],cambios:['r','contCambE']};
+  return `<div class="card" style="margin:18px 0"><div class="ch"><h2>${T('contT')}${pend?` <span class="st b">${pend}</span>`:''}</h2><span class="lab hide-m">${T('contS')}</span></div>
+   <ul class="cl">${L.map((p,i)=>{const e=est[p.aprob]||est.pendiente;return `<li><div class="cl-t"><b>${esc(p.titulo)}</b><small>${p.fecha?fecha(p.fecha)+' · ':''}${esc(p.tipo)}${p.plan?' · '+esc(p.plan):''}</small>${p.copy?`<p class="cl-c">${esc(p.copy)}</p>`:''}${p.nota&&p.aprob==='cambios'?`<p class="cl-c">“${esc(p.nota)}”</p>`:''}</div>
+    <div class="cl-a"><span class="st ${e[0]}">${T(e[1])}</span>${p.link?`<a class="btn sm" href="${esc(p.link)}" target="_blank" rel="noopener">${T('contVer')}</a>`:''}${p.aprob==='pendiente'?`<button class="btn sm" data-cc="${i}">${T('contCamb')}</button><button class="btn sm pri" data-ca="${i}">${T('contOk')}</button>`:''}</div></li>`}).join('')}</ul></div>`;
+}
+function vCont(){const p=(S.cont.piezas||[])[S.contI]||{};
+  return `<div class="modal" role="dialog" aria-label="${T('contCamb')}"><form class="card" id="ccf"><h2>${T('contCamb')}</h2><p class="lab">${esc(p.titulo||'')}</p>
+  <label for="cct">${T('contQue')}</label><textarea class="in" id="cct" rows="4" maxlength="800" required></textarea>
+  ${S.err?`<p class="msg" role="alert">${esc(S.err)}</p>`:''}
+  <div class="acts"><button type="button" class="btn" id="ccx">${T('cancelar')}</button><button class="btn pri" ${S.busy?'disabled':''}>${T('contEnv')}</button></div></form></div>`}
+async function responderCont(i,estado,nota){const p=(S.cont.piezas||[])[i];if(!p)return;S.busy=true;
+  try{await api('contenido_responder',{tarea:p.tarea,item:p.item,estado,nota:nota||''});S.busy=false;S.err='';S.modal=null;p.aprob=estado;p.nota=nota||'';render();aviso(T('contGracias'))}
+  catch(x){S.busy=false;S.err=x.message;if(S.modal==='cont')render();else aviso(x.message)}}
+function bindCont(){
+  document.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>responderCont(+b.dataset.ca,'aprobado'));
+  document.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{S.contI=+b.dataset.cc;S.modal='cont';S.err='';render()});
+  const f=$('#ccf');if(f){$('#ccx').onclick=()=>{S.modal=null;render()};f.onsubmit=e=>{e.preventDefault();responderCont(S.contI,'cambios',$('#cct').value.trim())}}
 }
 function menuHtml(d){
   return `<div class="menu-l">${DEMO||VER?'':`<div class="who"><b>${esc(d.persona)}</b>${esc(d.cliente)}</div>`}

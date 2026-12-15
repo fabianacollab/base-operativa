@@ -534,6 +534,14 @@ Deno.serve(async (req) => {
     try { return json(await informeCompleto(c, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS)); }
     catch (e) { return json({ error: (e as Error).message }, 502); }
   }
+  if (body.organico) {
+    const o = body.organico as { red?: string; cuenta?: string; desde?: string; hasta?: string };
+    if (!wkey) return json({ error: "Las redes orgánicas necesitan Windsor.ai (secreto WINDSOR_API_KEY)." }, 400);
+    const okF = (x?: string) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ""));
+    if (!o.cuenta || !okF(o.desde) || !okF(o.hasta)) return json({ error: "Faltan la cuenta o las fechas." }, 400);
+    try { return json(await organico(wkey, String(o.red || "instagram"), String(o.cuenta).trim(), String(o.desde), String(o.hasta))); }
+    catch (e) { return json({ error: (e as Error).message }, 502); }
+  }
   // Estado en vivo de anuncios y campañas (lo pide el portal del cliente y Base).
   if (body.estados) {
     const e = body.estados as { cuenta_id?: string };
@@ -883,6 +891,30 @@ async function alertas(admin: any, cuentas: Fila[], hoy: string) {
 
 // Collab IA (Claude Haiku) escribe en español, para el cliente, a partir de los números.
 // Ficha de marca de cada cliente (08_ficha_marca.sql). Si la tabla no existe, sigue sin ficha.
+// Redes orgánicas (Base > Redes, apagado hasta que Dirección lo prenda): totales del período por Windsor.ai.
+// Facebook: conector facebook_organic (campos verificados). Instagram: conector instagram (campos a verificar cuando se conecte la primera cuenta).
+const ORG: Record<string, { con: string; campos: Record<string, string>; ultimo: string[] }> = {
+  facebook: { con: "facebook_organic", campos: { seguidores: "page_follows", alcance: "page_total_media_view_unique", interacciones: "page_post_engagements", visitas: "page_views_total" }, ultimo: ["seguidores"] },
+  instagram: { con: "instagram", campos: { seguidores: "follower_count", alcance: "reach", interacciones: "total_interactions", visitas: "profile_views" }, ultimo: ["seguidores"] },
+};
+async function organico(key: string, red: string, cuenta: string, desde: string, hasta: string) {
+  const o = ORG[red];
+  if (!o) throw new Error("Red no soportada");
+  const q = new URLSearchParams({ api_key: key, date_from: desde, date_to: hasta, fields: ["account_id", "date", ...Object.values(o.campos)].join(","), select_accounts: cuenta });
+  const r = await fetch(`https://connectors.windsor.ai/${o.con}?${q}`);
+  const txt = await r.text();
+  let j: { data?: Fila[]; error?: unknown; message?: string } = {};
+  try { j = JSON.parse(txt); } catch { /* no es JSON */ }
+  if (!r.ok || !Array.isArray(j.data)) throw new Error(`Windsor.ai (${red}): ${String((j as Fila).error || j.message || txt || r.status).slice(0, 200)}`);
+  const filas = j.data.filter((x) => x.account_id == null || String(x.account_id) === cuenta).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const tot: Record<string, number> = {};
+  for (const [k, f] of Object.entries(o.campos)) {
+    const vals = filas.map((x) => Number(x[f])).filter((v) => Number.isFinite(v));
+    tot[k] = !vals.length ? 0 : o.ultimo.includes(k) ? vals[vals.length - 1] : vals.reduce((a, b) => a + b, 0);
+  }
+  return { red, cuenta, desde, hasta, total: tot, dias: filas.length };
+}
+
 // deno-lint-ignore no-explicit-any
 async function fichas(admin: any): Promise<Record<string, Fila>> {
   const { data, error } = await admin.from("pauta_fichas").select("client_id,datos");

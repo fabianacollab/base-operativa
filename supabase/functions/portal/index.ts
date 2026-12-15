@@ -345,6 +345,87 @@ async function refrescarEstados(cs: Fila[]) {
     .then((r) => r.body?.cancel()).catch(() => null)));
 }
 
+// ---------- Calendario de contenidos: el cliente aprueba o pide cambios (Base > Calendario) ----------
+// Las piezas viven en la tabla docs (coll 'tasks'): una tarea suelta con tipo de pieza o un plan con items.
+// El cliente solo ve las piezas que el equipo le mandó a aprobar (campo aprob con valor).
+const PIEZA: Record<string, string> = { post: "Post", historia: "Historia", reel: "Reel", carrusel: "Carrusel", diseno: "Diseño", cobertura: "Cobertura" };
+function piezasDe(fila: Fila) {
+  const t = fila.data || {}, out: Fila[] = [];
+  const una = (i: Fila | null) => {
+    const o = i || t;
+    if (!o.aprob) return;
+    out.push({ tarea: fila.id, item: i ? i.id : "", fecha: o.due || "", tipo: PIEZA[o.type] || "Pieza", titulo: (i ? i.title : t.title) || PIEZA[o.type] || "Pieza",
+      link: o.link || "", copy: o.copy || "", aprob: o.aprob, nota: o.aprobNota || "", plan: i ? t.title || "" : "" });
+  };
+  if (Array.isArray(t.items) && t.items.length) t.items.forEach((i: Fila) => una(i)); else una(null);
+  return out;
+}
+async function contenidosCliente(db: SupabaseClient, a: Fila, b: Fila) {
+  const mes = /^\d{4}-\d{2}$/.test(String(b.mes || "")) ? String(b.mes) : periodoDe(new Date());
+  const { data, error } = await db.from("docs").select("id,data").eq("coll", "tasks").eq("data->>clientId", a.client_id);
+  if (error) return { status: 500, body: { error: "No se pudo leer el calendario." } };
+  const L = (data || []).flatMap(piezasDe).filter((p) => !p.fecha || p.fecha.slice(0, 7) === mes || p.aprob === "pendiente");
+  L.sort((x, y) => (x.fecha || "9").localeCompare(y.fecha || "9"));
+  return { status: 200, body: { mes, piezas: L } };
+}
+async function responderContenido(db: SupabaseClient, a: Fila, b: Fila) {
+  const estado = String(b.estado || "");
+  if (!["aprobado", "cambios"].includes(estado)) return { status: 400, body: { error: "Respuesta no válida." } };
+  const nota = String(b.nota || "").trim().slice(0, 800);
+  if (estado === "cambios" && !nota) return { status: 400, body: { error: "Contanos qué cambio necesitás." } };
+  const { data: fila } = await db.from("docs").select("id,data").eq("coll", "tasks").eq("id", String(b.tarea || "")).maybeSingle();
+  if (!fila || fila.data?.clientId !== a.client_id) return { status: 404, body: { error: "No encontramos esa pieza." } };
+  const t = fila.data, ahora = Date.now(), cambio = { aprob: estado, aprobNota: nota, aprobAt: ahora, aprobBy: a.nombre };
+  let nombre = t.title || "Pieza";
+  if (b.item) {
+    const it = (t.items || []).find((i: Fila) => i.id === b.item);
+    if (!it || !it.aprob) return { status: 404, body: { error: "No encontramos esa pieza." } };
+    Object.assign(it, cambio); nombre = it.title || PIEZA[it.type] || "Pieza";
+  } else {
+    if (!t.aprob) return { status: 404, body: { error: "No encontramos esa pieza." } };
+    Object.assign(t, cambio);
+  }
+  t.hist = (t.hist || []).concat([{ at: ahora, by: "", t: `${a.nombre} (cliente) ${estado === "aprobado" ? "aprobó" : "pidió cambios en"} ${nombre}${nota ? ": " + nota : ""}` }]).slice(-150);
+  t.updatedAt = ahora;
+  const { error } = await db.from("docs").update({ data: t, updated_at: new Date().toISOString() }).eq("coll", "tasks").eq("id", fila.id);
+  if (error) return { status: 500, body: { error: "No se pudo guardar. Probá de nuevo." } };
+  // Aviso en Base para la ejecutiva del cliente (y quien hizo la pieza).
+  const { data: cl } = await db.from("docs").select("data").eq("coll", "clients").eq("id", a.client_id).maybeSingle();
+  const it = b.item ? (t.items || []).find((i: Fila) => i.id === b.item) : t;
+  const para = [...new Set([cl?.data?.assign?.ejecutiva, it?.assignee].filter(Boolean))];
+  for (const to of para) {
+    await db.from("docs").insert({ coll: "notifs", id: crypto.randomUUID().replace(/-/g, "").slice(0, 20), data: { to, by: "", kind: "aprobacion", estado, text: nota.slice(0, 200), cliente: a.cliente, coll: "tasks", refId: fila.id, title: nombre, clientId: a.client_id, at: ahora, read: false, emailed: false } });
+  }
+  return { status: 200, body: { ok: true } };
+}
+
+// ---------- Encuesta de satisfacción mensual (Base > ficha del cliente) ----------
+// Se guarda en docs (coll 'encuestas'), una por persona y mes. Se pregunta del día 20 a fin de mes.
+async function encuestaEstado(db: SupabaseClient, a: Fila) {
+  const hoy = new Date(), mes = periodoDe(hoy);
+  if (hoy.getDate() < 20) return { status: 200, body: { pedir: false } };
+  const { data } = await db.from("docs").select("id").eq("coll", "encuestas").eq("id", `${a.client_id}_${mes}_${a.id}`).maybeSingle();
+  return { status: 200, body: { pedir: !data, mes } };
+}
+async function encuestaResponder(db: SupabaseClient, a: Fila, b: Fila) {
+  const nota = Number(b.nota);
+  if (!Number.isInteger(nota) || nota < 0 || nota > 10) return { status: 400, body: { error: "Elegí un número del 0 al 10." } };
+  const mes = periodoDe(new Date()), ahora = Date.now();
+  const comentario = String(b.comentario || "").trim().slice(0, 1000);
+  const { error } = await db.from("docs").upsert({ coll: "encuestas", id: `${a.client_id}_${mes}_${a.id}`, data: { clientId: a.client_id, cliente: a.cliente, mes, nota, comentario, persona: a.nombre, at: ahora, createdAt: ahora }, updated_at: new Date().toISOString() });
+  if (error) return { status: 500, body: { error: "No se pudo guardar. Probá de nuevo." } };
+  if (nota <= 6) { // aviso a Dirección y a la ejecutiva de la cuenta
+    const [{ data: cl }, { data: eq }] = await Promise.all([
+      db.from("docs").select("data").eq("coll", "clients").eq("id", a.client_id).maybeSingle(),
+      db.from("docs").select("id,data").eq("coll", "team"),
+    ]);
+    const para = new Set<string>((eq || []).filter((p: Fila) => (p.data?.rol || "") === "direccion" || ["fabi", "angie"].includes(p.id)).map((p: Fila) => p.id));
+    if (cl?.data?.assign?.ejecutiva) para.add(cl.data.assign.ejecutiva);
+    for (const to of para) await db.from("docs").insert({ coll: "notifs", id: crypto.randomUUID().replace(/-/g, "").slice(0, 20), data: { to, by: "", kind: "encuesta", nota, text: comentario.slice(0, 200), cliente: a.cliente, title: a.cliente, clientId: a.client_id, at: ahora, read: false, emailed: false } });
+  }
+  return { status: 200, body: { ok: true } };
+}
+
 // ---------- Ventas que carga el cliente ----------
 async function guardarVentas(db: SupabaseClient, a: Fila, b: Fila) {
   const per: Fila = { ...PERMISOS_DEF, ...(a.permisos || {}) };
@@ -490,7 +571,7 @@ Deno.serve(async (req) => {
       return json({ sesion: await crearSesion(secreto, a), nombre: a.nombre, cliente: a.cliente });
     }
 
-    if (accion === "datos" || accion === "cambiar_clave" || accion === "ia" || accion === "ventas_guardar" || accion === "reporte_pdf") {
+    if (accion === "datos" || accion === "cambiar_clave" || accion === "ia" || accion === "ventas_guardar" || accion === "reporte_pdf" || accion === "contenidos" || accion === "contenido_responder" || accion === "encuesta" || accion === "encuesta_responder") {
       const s = await leerSesion(secreto, req.headers.get("x-portal-token") || String(b.sesion || ""));
       if (!s) return json({ error: "Tu sesión venció. Entrá de nuevo." }, 401);
       const { data: a } = await db.from("portal_accesos").select("*").eq("id", s.a).maybeSingle();
@@ -499,6 +580,10 @@ Deno.serve(async (req) => {
       if (accion === "ia") { const r = await collabIA(db, a, b); return json(r.body, r.status); }
       if (accion === "ventas_guardar") { const r = await guardarVentas(db, a, b); return json(r.body, r.status); }
       if (accion === "reporte_pdf") { const r = await reportePdf(db, a, b); return json(r.body, r.status); }
+      if (accion === "contenidos") { const r = await contenidosCliente(db, a, b); return json(r.body, r.status); }
+      if (accion === "contenido_responder") { const r = await responderContenido(db, a, b); return json(r.body, r.status); }
+      if (accion === "encuesta") { const r = await encuestaEstado(db, a); return json(r.body, r.status); }
+      if (accion === "encuesta_responder") { const r = await encuestaResponder(db, a, b); return json(r.body, r.status); }
       const nueva = String(b.nueva || "");
       if (nueva.length < 8) return json({ error: "La contraseña nueva tiene que tener al menos 8 caracteres." }, 400);
       const { data: ok } = await db.rpc("portal_coincide", { p_pass: String(b.actual || ""), p_hash: a.pass_hash });

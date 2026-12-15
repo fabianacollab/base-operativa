@@ -195,6 +195,10 @@ const downloads={
 /* ---------- extras para la app ---------- */
 window.BO={
   get member(){return member},
+  // Llama a una función de Supabase (Edge Function) con la sesión de quien usa Base.
+  async fn(nombre,body){const {data,error}=await sb.functions.invoke(nombre,{body});
+    if(error){let m='';try{const j=await error.context.json();m=j&&j.error}catch(e){}throw new Error(m||(/Failed to send|FunctionsFetchError|FunctionsRelayError|404/i.test((error.name||'')+' '+(error.message||''))?'La función '+nombre+' no está instalada en Supabase.':(error.message||'No respondió')))}
+    if(data&&data.error)throw new Error(data.error);return data},
   async logout(){await sb.auth.signOut();location.reload()},
   async openFile(id){
     const w=window.open('','_blank');
