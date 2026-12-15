@@ -491,7 +491,30 @@ Deno.serve(async (req) => {
     }
   };
 
-  for (const c of cuentas || []) {
+  // Con varias cuentas, cada una se actualiza en su propia ejecución de la función.
+  // Todas juntas en una sola se quedaban sin recursos (error 546 WORKER_RESOURCE_LIMIT) y la pantalla quedaba en "Actualizando…".
+  const soloCuenta = body.cuenta != null ? String(body.cuenta) : "";
+  const enSel = (c: Fila) => !soloCuenta || String(c.id) === soloCuenta;
+  if (!soloCuenta && (todas || []).length > 1) {
+    const self = `${url}/functions/v1/pauta-sync`;
+    const hdr: Record<string, string> = { "Content-Type": "application/json" };
+    for (const h of ["x-pauta-key", "authorization", "apikey"]) { const v = req.headers.get(h); if (v) hdr[h] = v; }
+    const partes = await Promise.all((todas || []).map(async (c): Promise<Fila[]> => {
+      try {
+        const r = await fetch(self, { method: "POST", headers: hdr, body: JSON.stringify({ cuenta: c.id }) });
+        const j = await r.json().catch(() => null) as Fila | null;
+        if (r.ok && Array.isArray(j?.cuentas)) return j!.cuentas as Fila[];
+        const msg = String(j?.error || j?.message || `respondió ${r.status}`).slice(0, 200);
+        await admin.from("pauta_cuentas").update({ ultimo_error: `No se pudo actualizar (${msg}). Se reintenta en la próxima hora.` }).eq("id", c.id);
+        return [{ cliente: c.cliente, ok: false, error: msg }];
+      } catch (e) { return [{ cliente: c.cliente, ok: false, error: (e as Error).message.slice(0, 200) }]; }
+    }));
+    let avisos: Fila | null = null;
+    try { avisos = await alertas(admin, todas || [], hoyS); } catch (e) { avisos = { error: (e as Error).message }; }
+    return json({ periodo, cuentas: partes.flat(), alertas: avisos });
+  }
+
+  for (const c of (cuentas || []).filter(enSel)) {
     const act = String(c.cuenta_id).startsWith("act_") ? c.cuenta_id : `act_${c.cuenta_id}`;
     // Objetivo elegido en Base; "auto" (o vacío) = el tipo de resultado donde más se invirtió.
     const fijo = ACCIONES[c.objetivo] ? c.objetivo : "";
@@ -615,7 +638,7 @@ Deno.serve(async (req) => {
     }
   }
   // Google Ads y TikTok (vía Windsor.ai): totales por mes y por día, resultado = conversiones.
-  for (const c of otras) {
+  for (const c of otras.filter(enSel)) {
     if (!wkey) { informe.push({ cliente: c.cliente, ok: false, error: "Google y TikTok necesitan Windsor.ai" }); continue; }
     const completo = c.historial !== true, desde = completo ? inicioMes(12) : inicioMes(1), ahora = new Date().toISOString();
     try {
@@ -649,6 +672,8 @@ Deno.serve(async (req) => {
   }
 
   // Alertas por mail (si están configuradas). Si fallan, no frenan la actualización.
+  // Si es una cuenta sola (parte del reparto), las alertas las revisa la ejecución principal.
+  if (soloCuenta) return json({ periodo, cuentas: informe });
   let avisos: Fila | null = null;
   try { avisos = await alertas(admin, todas || [], hoyS); } catch (e) { avisos = { error: (e as Error).message }; }
   return json({ periodo, cuentas: informe, alertas: avisos });
