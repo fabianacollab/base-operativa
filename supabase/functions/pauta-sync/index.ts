@@ -31,6 +31,7 @@ const ACCIONES: Record<string, string[]> = {
   turnos: ["lead", "onsite_conversion.lead_grouped", "onsite_conversion.messaging_conversation_started_7d"],
   llamadas: ["click_to_call_call_confirm", "click_to_call_native_call_placed"],
   visitas: ["landing_page_view"],
+  perfil: ["_ig_profile"], // visitas al perfil de Instagram (campañas que llevan al perfil)
   clics: ["link_click"],
   interacciones: ["post_engagement"],
   thruplay: ["video_thruplay"],
@@ -48,10 +49,10 @@ const POR_EVENTO: Record<string, string> = {
 };
 // Si no hay evento: según el objetivo de la campaña, el primero de la lista que tenga datos.
 const POR_OBJETIVO: Record<string, string[]> = {
-  OUTCOME_TRAFFIC: ["visitas", "clics"], LINK_CLICKS: ["visitas", "clics"],
+  OUTCOME_TRAFFIC: ["visitas", "perfil", "clics"], LINK_CLICKS: ["visitas", "perfil", "clics"],
   OUTCOME_LEADS: ["leads", "registros", "mensajes", "llamadas"], LEAD_GENERATION: ["leads", "registros", "mensajes", "llamadas"],
   OUTCOME_SALES: ["ventas", "registros", "leads", "carrito", "pago", "contenido", "mensajes"], CONVERSIONS: ["ventas", "registros", "leads", "carrito", "pago", "contenido", "mensajes"],
-  OUTCOME_ENGAGEMENT: ["mensajes", "thruplay", "interacciones", "seguidores", "llamadas"], MESSAGES: ["mensajes"], POST_ENGAGEMENT: ["interacciones"], PAGE_LIKES: ["seguidores"],
+  OUTCOME_ENGAGEMENT: ["mensajes", "perfil", "thruplay", "interacciones", "seguidores", "llamadas"], MESSAGES: ["mensajes"], POST_ENGAGEMENT: ["interacciones"], PAGE_LIKES: ["seguidores"],
   VIDEO_VIEWS: ["thruplay", "reproducciones"],
   OUTCOME_AWARENESS: ["alcance"], REACH: ["alcance"], BRAND_AWARENESS: ["alcance"],
   OUTCOME_APP_PROMOTION: ["clics"], APP_INSTALLS: ["clics"],
@@ -116,14 +117,14 @@ function explicar(e: { message?: string; code?: number; error_subcode?: number; 
 
 // ---------- Windsor.ai ----------
 // Devuelve filas con la misma forma que la API de Meta (spend, impressions, actions…) para no cambiar el resto.
-const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat())).filter((t) => !["_reach", "video_thruplay", "conversiones"].includes(t));
+const WINDSOR_ACC = Array.from(new Set(Object.values(ACCIONES).flat())).filter((t) => !["_reach", "_ig_profile", "video_thruplay", "conversiones"].includes(t));
 const wField = (t: string) => "actions_" + t.replace(/\./g, "_");
 // Los desgloses (plataforma, ubicación, edad, género) no aceptan los campos "omni": ahí se piden los equivalentes sin omni.
 const DESGLOSES = ["publisher_platform", "platform_position", "age", "gender", "impression_device", "region", "country"];
 async function windsor(key: string, cuenta: string, dims: string[], desde: string, hasta: string): Promise<Fila[]> {
   const sinOmni = dims.some((d) => DESGLOSES.includes(d));
   const acc = sinOmni ? WINDSOR_ACC.filter((t) => !t.startsWith("omni_")) : WINDSOR_ACC;
-  const fields = ["account_id", "account_currency", ...dims, "spend", "impressions", "clicks", "frequency", "reach", "video_thruplay_watched_actions_video_view", sinOmni ? "action_values_purchase" : "action_values_omni_purchase", ...acc.map(wField)];
+  const fields = ["account_id", "account_currency", ...dims, "spend", "impressions", "clicks", "frequency", "reach", "video_thruplay_watched_actions_video_view", sinOmni ? "action_values_purchase" : "action_values_omni_purchase", ...(sinOmni ? [] : ["instagram_profile_visits"]), ...acc.map(wField)];
   const q = new URLSearchParams({ api_key: key, date_from: desde, date_to: hasta, fields: fields.join(","), select_accounts: cuenta.replace(/^act_/, "") });
   const r = await fetch(`https://connectors.windsor.ai/facebook?${q}`);
   const txt = await r.text();
@@ -147,6 +148,7 @@ async function windsor(key: string, cuenta: string, dims: string[], desde: strin
       actions: [
         ...acc.filter((t) => Number(x[wField(t)]) > 0).map((t) => ({ action_type: t, value: String(x[wField(t)]) })),
         ...(Number(x.reach) > 0 ? [{ action_type: "_reach", value: String(x.reach) }] : []),
+        ...(Number(x.instagram_profile_visits) > 0 ? [{ action_type: "_ig_profile", value: String(x.instagram_profile_visits) }] : []),
         ...(Number(x.video_thruplay_watched_actions_video_view) > 0 ? [{ action_type: "video_thruplay", value: String(x.video_thruplay_watched_actions_video_view) }] : []),
       ],
     };
@@ -657,7 +659,7 @@ const esc = (t: unknown) => String(t ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "
 const dinero = (n: unknown, cur: unknown) => cur === "PYG" ? "Gs. " + Math.round(Number(n) || 0).toLocaleString("es-PY") : "US$ " + (Number(n) || 0).toLocaleString("es-PY", { maximumFractionDigits: 2 });
 const NOMBRE: Record<string, [string, string]> = {
   mensajes: ["conversación", "conversaciones"], leads: ["lead", "leads"], registros: ["registro", "registros"], ventas: ["compra", "compras"],
-  turnos: ["turno", "turnos"], llamadas: ["llamada", "llamadas"], visitas: ["visita", "visitas"], clics: ["clic", "clics"],
+  turnos: ["turno", "turnos"], llamadas: ["llamada", "llamadas"], visitas: ["visita", "visitas"], perfil: ["visita al perfil", "visitas al perfil"], clics: ["clic", "clics"],
   interacciones: ["interacción", "interacciones"], thruplay: ["ThruPlay", "ThruPlays"], reproducciones: ["reproducción", "reproducciones"],
   seguidores: ["seguidor", "seguidores"], alcance: ["persona alcanzada", "personas alcanzadas"], carrito: ["agregado al carrito", "agregados al carrito"],
   pago: ["pago iniciado", "pagos iniciados"], contenido: ["vista de contenido", "vistas de contenido"], conversiones: ["conversión", "conversiones"],
