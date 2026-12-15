@@ -3481,7 +3481,7 @@ function mxOverlay(){
     const list=`${S.mx.q.trim()?R.length?R.map((r,i)=>`<button class="mx-r ${i===qi?'on':''}" data-act="mx-res" data-id="${i}"><span class="mx-k">${r.k}</span><span class="main"><span class="ttl">${esc(r.t)}</span>${r.s?`<span class="sub">${esc(r.s)}</span>`:''}</span></button>`).join(''):`<div class="empty" style="padding:22px">Nada encontrado con "${esc(S.mx.q)}".</div>`:`<div class="hint" style="padding:14px 16px">Buscá clientes, tareas, reuniones, videos, eventos, personas${S.isOwner?', cobros, pagos y presupuestos':''}. Usá ↑ ↓ y Enter.</div>`}`;
     if(had&&root.querySelector('.mx-list')){root.querySelector('.mx-list').innerHTML=list;return}
     root.innerHTML=`<div class="scrim" data-act="mx-close"></div><div class="mx-pal" role="dialog" aria-label="Buscar"><div class="mx-qrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mx-q" class="in" placeholder="Buscar en Base…" autocomplete="off" value="${esc(S.mx.q)}"><button class="btn ghost" data-act="mx-close" aria-label="Cerrar">Esc</button></div><div class="mx-list">${list}</div></div>`;
-    setTimeout(()=>{const i=document.getElementById('mx-q');if(i&&document.activeElement!==i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},10);return;
+    {const i=document.getElementById('mx-q');if(i&&document.activeElement!==i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}return;
   }
   if(S.mx.plus){
     const al=allowedViews(),r=curRole();const it=[];
