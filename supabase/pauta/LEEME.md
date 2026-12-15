@@ -86,3 +86,10 @@ Windsor refresca una vez por día y no devuelve anuncios que todavía no gastaro
 1. Correr `supabase/pauta/09_estados_en_vivo.sql`.
 2. Re-desplegar `pauta-sync` y `portal`.
 3. Si `pauta_cuentas.estados_error` dice "API access blocked", la app de Meta todavía no tiene acceso a la API de Marketing: el portal sigue con el plan B de Windsor.
+
+## Dos o más objetivos por cliente (10_varios_objetivos.sql)
+
+Para clientes que trabajan, por ejemplo, formularios y marca a la vez con un presupuesto repartido (70 % / 30 %).
+En Base > Pauta > Cuentas conectadas, en la fila del cliente: **+ Objetivo**, elegir el tipo (ej. alcance para marca), la meta y el presupuesto de cada uno, y **Guardar**.
+El tablero muestra una fila por objetivo, con su avance, su ritmo de gasto y su costo por resultado; cada campaña cuenta en el objetivo que coincide con su tipo de resultado en Meta (las de reconocimiento de marca cuentan alcance).
+Instalar: correr `10_varios_objetivos.sql` (no borra nada). No hace falta volver a desplegar funciones.

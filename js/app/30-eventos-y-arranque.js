@@ -18,7 +18,7 @@ document.addEventListener('click',e=>{
   if(AG.acts.some(f=>f(a,el,e)))return;
   switch(a){
     case 'go':go(el.dataset.v);break;
-    case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':pzAct(a,id);break;
+    case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':case 'pz-obj-add':case 'pz-obj-del':pzAct(a,id);break;
     case 'pz-adf':S.pz.adf=S.pz.adf===id&&id!=='todos'?'todos':id;S.pz.adAll=false;render();break;
     case 'pz-adall':S.pz.adAll=true;render();break;
     case 'pz-det':S.pz.det=id;S.pz.inf=null;S.pz.fEdit=false;S.pz.fd=null;pzInforme();render();window.scrollTo(0,0);break;
