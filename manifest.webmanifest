@@ -1,0 +1,17 @@
+{
+  "name": "Base · Agencia Collab",
+  "short_name": "Base",
+  "description": "Operaciones de la agencia: tareas, clientes, pauta y administración.",
+  "lang": "es",
+  "start_url": "./#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f4f7",
+  "theme_color": "#c4244d",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

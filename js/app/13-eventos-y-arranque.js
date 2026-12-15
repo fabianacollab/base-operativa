@@ -216,8 +216,8 @@ render();
       const key=c==='finanzas'?'fin':c;
       S[key]=snap.docs.map(x=>{const o=Object.assign({id:x.id},x.data());const p=pend[c+'/'+x.id];return p?Object.assign(o,p):o});
       if(c==='clients')S.clients.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-      if(!['clients','team','meetings','tasks'].includes(c)){render();return}
-      S.loaded[c]=true;S.status='live';render();
+      if(!['clients','team','meetings','tasks'].includes(c)){renderSoon();return}
+      S.loaded[c]=true;S.status='live';renderSoon();
     },err=>{if(err&&err.code==='revoked'){S.status='offline';render()}else toast('Se cortó la conexión con la base. Recargá la página.',1)});
   });
   db.collection('notifs').where('at','>',Date.now()-45*864e5).onSnapshot(snap=>{S.notifs=snap.docs.map(x=>{const o=Object.assign({id:x.id},x.data());const p=pend['notifs/'+x.id];return p?Object.assign(o,p):o});renderNav();if(S.drawer&&S.drawer.type==='notifs')renderDrawer()},()=>{});
