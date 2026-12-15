@@ -2094,11 +2094,11 @@ function vAdmin(){
    Lee las tablas pauta_* de Supabase (ver supabase/pauta/). El robot "pauta-sync" trae los
    números de Meta Ads (API oficial, solo lectura) cada hora. Mientras no haya cuentas
    conectadas, o si las tablas todavía no están instaladas, muestra DATOS DE EJEMPLO. */
-const PZ_OBJ={auto:'Automático',mensajes:'conversaciones',leads:'leads (formulario)',registros:'registros web',ventas:'compras',visitas:'visitas a la web',clics:'clics en el enlace',llamadas:'llamadas',turnos:'turnos',interacciones:'interacciones',thruplay:'ThruPlay (video)',reproducciones:'reproducciones de video',seguidores:'seguidores',alcance:'alcance',carrito:'agregados al carrito',pago:'pagos iniciados',contenido:'vistas de contenido',conversiones:'conversiones (Google/TikTok)'};
+const PZ_OBJ={auto:'Automático',mensajes:'conversaciones',leads:'leads (formulario)',registros:'registros web',ventas:'compras',visitas:'visitas a la web',perfil:'visitas al perfil de Instagram',clics:'clics en el enlace',llamadas:'llamadas',turnos:'turnos',interacciones:'interacciones',thruplay:'ThruPlay (video)',reproducciones:'reproducciones de video',seguidores:'seguidores',alcance:'alcance',carrito:'agregados al carrito',pago:'pagos iniciados',contenido:'vistas de contenido',conversiones:'conversiones (Google/TikTok)'};
 S.pz={state:'idle',cuentas:[],met:[],ventas:[],err:'',del:null,busy:false,sel:'mes',cDesde:'',cHasta:'',sinRango:false,presOk:null,ads:[],adf:'todos',adc:'',adAll:false};
 const pzPer=()=>TODAY().slice(0,7);
 // Nombre de cada tipo de resultado (singular, plural). Cada campaña cuenta el suyo, como en el Administrador de anuncios.
-const PZ_TIPO={mensajes:['conversación','conversaciones'],leads:['lead','leads'],registros:['registro','registros'],ventas:['compra','compras'],turnos:['turno','turnos'],llamadas:['llamada','llamadas'],visitas:['visita','visitas'],clics:['clic en el enlace','clics en el enlace'],interacciones:['interacción','interacciones'],thruplay:['ThruPlay','ThruPlays'],reproducciones:['reproducción','reproducciones'],seguidores:['seguidor','seguidores'],alcance:['persona alcanzada','personas alcanzadas'],carrito:['agregado al carrito','agregados al carrito'],pago:['pago iniciado','pagos iniciados'],contenido:['vista de contenido','vistas de contenido'],conversiones:['conversión','conversiones']};
+const PZ_TIPO={mensajes:['conversación','conversaciones'],leads:['lead','leads'],registros:['registro','registros'],ventas:['compra','compras'],turnos:['turno','turnos'],llamadas:['llamada','llamadas'],visitas:['visita','visitas'],perfil:['visita al perfil','visitas al perfil'],clics:['clic en el enlace','clics en el enlace'],interacciones:['interacción','interacciones'],thruplay:['ThruPlay','ThruPlays'],reproducciones:['reproducción','reproducciones'],seguidores:['seguidor','seguidores'],alcance:['persona alcanzada','personas alcanzadas'],carrito:['agregado al carrito','agregados al carrito'],pago:['pago iniciado','pagos iniciados'],contenido:['vista de contenido','vistas de contenido'],conversiones:['conversión','conversiones']};
 const pzRes=(n,t)=>{const l=PZ_TIPO[t]||[t||'resultado',t||'resultados'];return pzNum(n)+' '+(Math.round(n)===1?l[0]:l[1])};
 const pzDesg=o=>Object.entries(o||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([t,v])=>pzRes(v,t)).join(' · ');
 /* ----- Períodos: hoy, semana, mes, trimestre, meses anteriores o fechas a elección ----- */
@@ -2131,7 +2131,10 @@ function pzRango(){
 }
 // Mes cuyas ventas se editan abajo: el mes elegido, o el actual si el período no es un mes.
 const pzEditPer=()=>{const r=pzRango();return r.periodo||pzPer()};
+function pzCliSel(){const cs=(S.pz.cuentas||[]).slice().sort((a,b)=>String(a.cliente).localeCompare(String(b.cliente)));
+  return `<select class="in" id="pz-cli" data-pz="1" aria-label="Cliente"><option value="">Todos los clientes</option>${cs.map(c=>`<option value="${esc(c.cuenta_id)}" ${S.pz.det===c.cuenta_id?'selected':''}>${esc(c.cliente)}${cs.filter(x=>x.cliente===c.cliente).length>1?' · '+(PZ_RED[c.red||'meta']||''):''}</option>`).join('')}</select>`}
 function pzPeriod(el){
+  if(el.id==='pz-cli'){S.pz.det=el.value||null;S.pz.inf=null;S.pz.infK=null;if(S.pz.det)pzInforme();render();window.scrollTo(0,0);return}
   if(el.id==='pz-adf'||el.id==='pz-adc'){S.pz[el.id==='pz-adf'?'adf':'adc']=el.value;S.pz.adAll=false;render();return}
   if(el.id==='pz-per'){S.pz.sel=el.value;if(el.value==='custom'&&!S.pz.cDesde){S.pz.cDesde=pzPer()+'-01';S.pz.cHasta=TODAY()}}
   if(el.id==='pz-desde')S.pz.cDesde=el.value;
@@ -2304,7 +2307,7 @@ function pzDetalle(){
   const opt=(k,l)=>`<option value="${k}" ${S.pz.sel===k?'selected':''}>${esc(l)}</option>`;
   const perSel=`<select class="in" id="pz-per" data-pz="1" aria-label="Período">${pzRangos().map(x=>opt(x.k,x.l)).join('')}<optgroup label="Meses anteriores">${pzMeses().map(x=>opt(x.k,x.l)).join('')}</optgroup>${opt('custom','Personalizado…')}</select>
     ${S.pz.sel==='custom'?`<input class="in" type="date" id="pz-desde" data-pz="1" value="${esc(R.desde)}" max="${TODAY()}" aria-label="Desde"><input class="in" type="date" id="pz-hasta" data-pz="1" value="${esc(R.hasta)}" max="${TODAY()}" aria-label="Hasta">`:''}`;
-  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools">${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
+  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools pz-noprint">${pzCliSel()}${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
   const fichaH=pzFichaH(c);
   if(!I)return head+fichaH+(S.pz.infErr?`<div class="pz-demo" role="alert"><b>No se pudo traer el informe.</b><span>${esc(S.pz.infErr)}</span></div>`:`<div class="pz-demo" role="note"><b>Cargando…</b><span>Trayendo los números de Meta (vía Windsor.ai). Tarda unos segundos.</span></div>`);
   const T=I.total||{},A=I.anterior||{},P=T.principal||{},PA=A.principal||{};
@@ -2379,14 +2382,17 @@ function vPauta(){
   const perTxt=act?`Día ${m.day} de ${m.days}: el ritmo ideal de gasto hoy es ${Math.round(m.frac*100)}% del presupuesto.`:`${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${m.modo==='mes'?' (mes cerrado)':` (${R.dias} ${R.dias===1?'día':'días'})`}.`;
   const lbl=act?'del mes':m.modo==='mes'?'de '+fmonth(R.periodo).split(' ')[0].toLowerCase():'del período';
   if(real&&S.pz.sinRango)note+=`<div class="pz-demo" role="note"><b>Falta un paso.</b><span>Para ver días, semanas o fechas a elección hay que correr supabase/pauta/05_historial.sql en Supabase. Mientras tanto podés elegir meses.</span></div>`;
-  return `<div class="head"><div class="grow"><h1>Pauta</h1><p>Inversión, resultados y alertas de los clientes con pauta en Meta. ${perTxt}${real?` Actualizado ${pzAgo(last)}.`:''}</p></div>${real?`<div class="tools pz-tools">${perSel}<button class="btn" data-act="pz-sync" ${S.pz.busy?'disabled':''}>${S.pz.busy?'Actualizando…':'Actualizar ahora'}</button></div>`:''}</div>
+  return `<div class="head"><div class="grow"><h1>Pauta</h1><p>Inversión, resultados y alertas de todos los clientes juntos. Elegí un cliente arriba para ver solo el suyo. ${perTxt}${real?` Revisado ${pzAgo(last)}; Meta entrega los números por Windsor.ai una vez por día.`:''}</p></div>${real?`<div class="tools pz-tools">${pzCliSel()}${perSel}<button class="btn" data-act="pz-sync" ${S.pz.busy?'disabled':''}>${S.pz.busy?'Actualizando…':'Actualizar ahora'}</button></div>`:''}</div>
   ${note}
   <div class="kpis pz-kpis">
     ${kpi(mo(spent),'Inversión '+lbl,m.modo==='rango'?`${R.dias} ${R.dias===1?'día':'días'}`:budget?`${Math.round(spent/budget*100)}% de lo contratado`:'sin presupuesto cargado')}
     ${kpi(mo(rev),'Ventas reales',m.modo==='rango'&&!R.meses.length?'se cargan por mes completo':'cargadas por los clientes')}
     ${kpi(spent&&rev?pzNum(rev/spent,1):'—','Retorno (ROAS)',`por cada ${cur==='PYG'?'Gs. 1':'US$ 1'} invertido`,'ok')}
-    ${kpi(pzNum(res),'Resultados '+lbl,(()=>{const t={};rows.forEach(r=>{if(r.tipo)t[r.tipo]=(t[r.tipo]||0)+r.done;Object.entries(r.otros||{}).forEach(([k,v])=>t[k]=(t[k]||0)+v)});return pzDesg(t)||'mensajes, registros, leads…'})())}
-    ${kpi(res?mo(rows.reduce((s,r)=>s+(r.mainSpent!=null?r.mainSpent:r.spent),0)/res,cur==='PYG'?0:2):'—','Costo por resultado','del objetivo principal de cada cliente')}
+    ${(()=>{// No se suman tipos distintos (alcance + registros no es un número real): un tipo = total y costo; varios = desglose
+      const t={},g={};rows.forEach(r=>{if(r.tipo){t[r.tipo]=(t[r.tipo]||0)+r.done;g[r.tipo]=(g[r.tipo]||0)+(r.mainSpent!=null?r.mainSpent:r.spent)}Object.entries(r.otros||{}).forEach(([k,v])=>t[k]=(t[k]||0)+v)});
+      const tipos=Object.keys(g).filter(k=>t[k]>0);
+      if(tipos.length===1){const k=tipos[0],w=PZ_TIPO[k]||[k,k];return kpi(pzNum(t[k]),w[1].charAt(0).toUpperCase()+w[1].slice(1)+' '+lbl,pzDesg(t)||'')+kpi(mo(g[k]/t[k],cur==='PYG'?0:2),'Costo por '+w[0],'de todos los clientes')}
+      return kpi(pzNum(tipos.length),'Tipos de resultado '+lbl,pzDesg(t)||'todavía sin resultados')+kpi('—','Costo por resultado','cada cliente mide algo distinto: mirá la tabla o elegí un cliente')})()}
     ${kpi(al.length,'Alertas abiertas',act||urg?`${urg} urgentes`:'meta y ritmo: solo mes en curso',urg?'bad':'')}
   </div>
   <section class="panel pz-sec" aria-labelledby="pz-t1"><div class="ph"><h3 id="pz-t1" class="sec-h">${act?'Clientes: meta, cierre estimado y salud':m.modo==='mes'?'Clientes: cómo cerró el mes':'Clientes en el período'}</h3><span class="hint">Los que necesitan atención, arriba</span></div>
