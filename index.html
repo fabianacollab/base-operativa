@@ -1343,7 +1343,8 @@ const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejec
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
   direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','portal','admin','clientes','equipo'],
-  ejecutiva:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','clientes','equipo'],
+  // Ejecutiva/o de cuentas: sin Administración ni Equipo (solo Dirección), con Pauta
+  ejecutiva:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','clientes'],
   diseno:['mis','tareas','reuniones','clientes'],
   content:['mis','tareas','reuniones','audiovisual','clientes'],
   audiovisual:['mis','audiovisual','tareas','clientes'],
