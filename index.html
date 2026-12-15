@@ -2021,7 +2021,15 @@ function incomeLines(m){
   S.eventos.forEach(e=>{if((e.status||'propuesta')==='propuesta')return;const em=e.billMonth||(e.date||'').slice(0,7);if(em!==m)return;L.push({id:`ev__${e.id}`,kind:'Evento',clientId:e.clientId,concept:e.name||'Evento',amount:evCalc(e).total})});
   avExtrasIncome(m).forEach(x=>{if(x.amount)L.push({id:`avx__${x.cid}__${m}`,kind:'Extras audiovisual',clientId:x.cid,concept:`${x.n} reel${x.n>1?'s':''} extra de audiovisual`,amount:x.amount})});
   S.cobros.filter(x=>x.manual&&x.month===m).forEach(x=>L.push({id:x.id,kind:'Otro ingreso',clientId:x.clientId,concept:x.concept,amount:+x.amount||0,manual:true}));
-  return L.map(l=>{const st=byId(S.cobros,l.id)||{};return Object.assign(l,{st,status:st.status||'por_facturar'})});
+  return admOv(L.map(l=>{const st=byId(S.cobros,l.id)||{};return Object.assign(l,{st,status:st.status||'por_facturar'})}),'cobros');
+}
+// Ajustes a mano de dirección sobre cualquier línea (también las automáticas): monto, concepto, detalle o quitarla del mes.
+// Se guardan en el mismo documento de la línea (cobros/pagos con su id): amountOv, conceptOv, detailOv, hidden.
+function admOv(L,coll){
+  return L.map(l=>{const st=l.st||byId(S[coll],l.id)||{};const o=Object.assign(l,{st,coll,auto:{amount:l.amount,concept:l.concept,detail:l.detail}});
+    if(!l.manual){if(st.amountOv!=null&&st.amountOv!=='')o.amount=+st.amountOv||0;if(st.conceptOv)o.concept=st.conceptOv;if(st.detailOv!=null&&st.detailOv!=='')o.detail=st.detailOv;
+      o.edited=(st.amountOv!=null&&st.amountOv!=='')||!!st.conceptOv||(st.detailOv!=null&&st.detailOv!=='');o.hidden=!!st.hidden}
+    return o}).filter(l=>!l.hidden||S.admShowHidden);
 }
 function expenseLines(m){
   const L=[];
@@ -2030,8 +2038,21 @@ function expenseLines(m){
   S.eventos.forEach(e=>{if((e.status||'propuesta')==='propuesta'||(e.date||'').slice(0,7)!==m)return;const g={};evCalc(e).base.forEach(i=>{const co=costOf(i.id);if(!+co.cost)return;const k=i.supplier||'Sin proveedor';g[k]=g[k]||{cost:0,paid:0};g[k].cost+=+co.cost;g[k].paid+=+co.paid||0});
     Object.entries(g).forEach(([k,v])=>L.push({id:`evp__${e.id}__${k}`,kind:'Proveedores de eventos',concept:k,detail:e.name,amount:v.cost,paid:v.paid,ev:e.id,status:v.paid>=v.cost?'pagado':'pendiente'}))});
   {const g={};avCostLines(m).forEach(l=>{const k=l.prov||'_';g[k]=g[k]||{a:0,n:0};g[k].a+=l.amount;g[k].n+=l.qty});Object.entries(g).forEach(([p,v])=>{if(v.a)L.push({id:`av__${p}__${m}`,kind:'Audiovisual',concept:provName(p),detail:`${v.n} servicio${v.n>1?'s':''} del mes`,amount:v.a})})}
-  S.pagos.filter(x=>x.manual&&x.month===m).forEach(x=>L.push({id:x.id,kind:x.category||'Otro gasto',concept:x.concept,detail:'',amount:+x.amount||0,manual:true}));
-  return L.map(l=>{if(l.inf||l.ev)return l;const st=byId(S.pagos,l.id)||{};return Object.assign(l,{st,status:st.status||'pendiente'})});
+  S.pagos.filter(x=>x.manual&&x.month===m).forEach(x=>L.push({id:x.id,kind:x.category||'Otro gasto',concept:x.concept,detail:x.detail||'',amount:+x.amount||0,manual:true}));
+  return admOv(L.map(l=>{if(l.inf||l.ev)return l;const st=byId(S.pagos,l.id)||{};return Object.assign(l,{st,status:st.status||'pendiente'})}),'pagos');
+}
+// Celdas de concepto/detalle/monto: texto normal o, en modo edición, campos para corregir
+function admCell(x,f,cls){
+  const ed=S.admEd===x.id;const v=f==='amount'?x.amount:(x[f]||'');
+  if(!ed)return f==='amount'?`${nf(v)}${x.edited&&x.auto.amount!==x.amount?`<br><span class="hint">calculado ${nf(x.auto.amount)}</span>`:''}`:esc(v);
+  return f==='amount'?`<input type="number" class="in" style="text-align:right;width:140px" id="ae-${f}-${x.id}" data-admed="${x.coll}|${x.id}|${f}" value="${+v||0}" step="10000" aria-label="Monto">`
+    :`<input class="in" id="ae-${f}-${x.id}" data-admed="${x.coll}|${x.id}|${f}" value="${esc(v)}" aria-label="${f==='concept'?'Concepto':'Detalle'}">`;
+}
+function admBtns(x){
+  if(x.hidden)return `<button class="btn ghost" data-act="adm-restore" data-c="${x.coll}" data-id="${x.id}">Restaurar</button>`;
+  const ed=S.admEd===x.id,del=S.admDel===x.id;
+  return `<span style="white-space:nowrap">${ed?`<button class="btn" data-act="adm-ed" data-id="">Listo</button>${x.edited?` <button class="btn ghost" data-act="adm-reset" data-c="${x.coll}" data-id="${x.id}" title="Volver al monto calculado">Deshacer cambios</button>`:''}`:`<button class="btn ghost" data-act="adm-ed" data-id="${x.id}" aria-label="Editar">✎</button>`}
+    <button class="btn ghost danger" data-act="adm-del" data-c="${x.coll}" data-id="${x.id}" aria-label="Eliminar">${del?'¿Eliminar?':'×'}</button></span>`;
 }
 function admPatch(coll,id,data){
   if(!db)return;const cur=byId(S[coll],id)||{};const o=Object.assign({},cur,data);delete o.id;
@@ -2058,19 +2079,19 @@ function vAdmin(){
     <section class="panel"><div class="ph"><h3>Cobros atrasados</h3><span class="hint">Últimos 3 meses</span></div><div class="rows">${late.length?late.map(x=>`<div class="row" data-act="adm-goto" data-m="${x.month}"><div class="main"><div class="ttl">${cl(x.clientId)} · ${esc(x.concept)}</div><div class="sub">${fmonth(x.month)} · ${COBL[x.status]}</div></div><span class="money" style="color:var(--bad)">${gs(x.amount)}</span></div>`).join(''):'<div class="empty" style="padding:16px">Nada atrasado.</div>'}</div></section></div></div>`;
   }else if(tab==='cob'){
     body=`<section class="panel tbl adm"><table><thead><tr><th>Cliente</th><th>Concepto</th><th>Tipo</th><th class="n">Monto Gs.</th><th>Estado</th><th>Nº factura</th><th>Cobrado el</th><th></th></tr></thead><tbody>
-    ${inc.sort((a,b)=>((byId(S.clients,a.clientId)||{}).name||'').localeCompare((byId(S.clients,b.clientId)||{}).name||'')).map(x=>`<tr><td class="cn">${cl(x.clientId)}</td><td>${esc(x.concept)}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="n">${nf(x.amount)}</td>
+    ${inc.sort((a,b)=>((byId(S.clients,a.clientId)||{}).name||'').localeCompare((byId(S.clients,b.clientId)||{}).name||'')).map(x=>`<tr ${x.hidden?'style="opacity:.45"':''}><td class="cn">${cl(x.clientId)}</td><td>${admCell(x,'concept')}${x.edited?' <span class="ptag">editado</span>':''}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="n">${admCell(x,'amount')}</td>
     <td><select class="in" id="cb-s-${x.id}" data-cob="${x.id}|status">${COB.map(([k,l])=>`<option value="${k}" ${x.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><input class="in inv" id="cb-i-${x.id}" data-cob="${x.id}|invoice" value="${esc(x.st.invoice||'')}" placeholder="001-001-…"></td>
     <td>${x.status==='cobrado'?`<input type="date" class="in" id="cb-d-${x.id}" data-cob="${x.id}|paidDate" value="${esc(x.st.paidDate||'')}">`:'<span class="na">—</span>'}</td>
-    <td>${x.manual?`<button class="btn ghost danger" data-act="del-adm" data-c="cobros" data-id="${x.id}" aria-label="Borrar">×</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8" class="hint">No hay nada para cobrar en este mes.</td></tr>'}
+    <td>${admBtns(x)}</td></tr>`).join('')||'<tr><td colspan="8" class="hint">No hay nada para cobrar en este mes.</td></tr>'}
     </tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">${nf(I_tot)}</td><td colspan="4"></td></tr></tfoot></table>
     <div class="addrow"><input class="in" id="nc-concept" placeholder="Otro ingreso (ej. Producción de video extra)"><select class="in" id="nc-client"><option value="">Cliente</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><input type="number" class="in" id="nc-amount" placeholder="Monto Gs." step="10000"><button class="btn" data-act="add-cob">${I.plus}Agregar</button></div></section>
     <p class="hint" style="margin-top:10px">Los fees salen de la ficha de cada cliente; los extras, de Alcance; influencers, del precio mensual de cada campaña; los eventos aprobados, del total con IVA en el mes de su fecha.</p>`;
   }else if(tab==='pag'){
     body=`<section class="panel tbl adm"><table><thead><tr><th>Concepto</th><th>Tipo</th><th>Detalle</th><th class="n">Monto Gs.</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${exp.map(x=>`<tr><td class="cn">${esc(x.concept)}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="hint">${esc(x.detail||'')}</td><td class="n">${nf(x.amount)}${x.ev&&x.paid?`<br><span class="hint">pagado ${nf(x.paid)}</span>`:''}</td>
+    ${exp.map(x=>`<tr ${x.hidden?'style="opacity:.45"':''}><td class="cn">${admCell(x,'concept')}${x.edited?' <span class="ptag">editado</span>':''}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="hint">${admCell(x,'detail')}</td><td class="n">${admCell(x,'amount')}${x.ev&&x.paid?`<br><span class="hint">pagado ${nf(x.paid)}</span>`:''}</td>
     <td>${x.ev?`<button class="btn ghost" data-act="adm-ev" data-id="${x.ev}">${x.status==='pagado'?'Pagado':'Saldo '+nf(x.amount-x.paid)} · ver evento →</button>`:x.inf?`<select class="in" id="pg-${x.id}" data-pay="${x.inf.ct}|${x.inf.m}"><option value="pendiente" ${x.status!=='pagado'?'selected':''}>Pendiente</option><option value="pagado" ${x.status==='pagado'?'selected':''}>Pagado</option></select>`:`<select class="in" id="pg-${x.id}" data-pag="${x.id}|status"><option value="pendiente" ${x.status!=='pagado'?'selected':''}>Pendiente</option><option value="pagado" ${x.status==='pagado'?'selected':''}>Pagado</option></select>`}</td>
-    <td>${x.manual?`<button class="btn ghost danger" data-act="del-adm" data-c="pagos" data-id="${x.id}" aria-label="Borrar">×</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">Sin pagos este mes.</td></tr>'}
+    <td>${admBtns(x)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">Sin pagos este mes.</td></tr>'}
     </tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">${nf(E_tot)}</td><td colspan="2"></td></tr></tfoot></table>
     <div class="addrow"><input class="in" id="np-concept" placeholder="Otro gasto (ej. Software, alquiler, viáticos CDE)"><select class="in" id="np-cat">${['Gastos fijos','Viáticos','Herramientas','Producción','Impuestos','Otro gasto'].map(k=>`<option>${k}</option>`).join('')}</select><input type="number" class="in" id="np-amount" placeholder="Monto Gs." step="10000"><button class="btn" data-act="add-pag">${I.plus}Agregar</button></div></section>`;
   }else{
@@ -2087,7 +2108,7 @@ function vAdmin(){
    <div class="panel kpi"><span class="n">${gs(E_tot)}</span><span class="t">Egresos del mes · pagado ${gs(E_pag)}</span></div>
    <div class="panel kpi ${I_tot-E_tot<0?'bad':''}"><span class="n">${gs(I_tot-E_tot)}</span><span class="t">Resultado del mes${I_tot?` · ${Math.round((I_tot-E_tot)/I_tot*100)}% de margen`:''}</span></div>
   </div>
-  <div class="tools" style="margin-bottom:14px"><div class="seg">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="adm-tab" data-t="${k}">${l}</button>`).join('')}</div></div>
+  <div class="tools" style="margin-bottom:14px"><div class="seg">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="adm-tab" data-t="${k}">${l}</button>`).join('')}</div>${tab==='cob'||tab==='pag'?`<button class="btn ghost" data-act="adm-hid">${S.admShowHidden?'Ocultar eliminados':'Ver eliminados'}</button><span class="hint">Tocá ✎ para corregir concepto o monto, × para eliminar. Los cambios valen solo para este mes (el sueldo fijo se cambia en Nómina).</span>`:''}</div>
   ${body}`;
 }
 
@@ -2900,6 +2921,12 @@ document.addEventListener('click',e=>{
     case 'add-cob':{const c=document.getElementById('nc-concept').value.trim(),a=+document.getElementById('nc-amount').value;if(!c||!a){toast('Completá concepto y monto.',1);return}const nid='man-'+Date.now().toString(36);admPatch('cobros',nid,{manual:true,concept:c,clientId:document.getElementById('nc-client').value,amount:a,month:S.admMonth,status:'por_facturar'});render();break}
     case 'add-pag':{const c=document.getElementById('np-concept').value.trim(),a=+document.getElementById('np-amount').value;if(!c||!a){toast('Completá concepto y monto.',1);return}const nid='man-'+Date.now().toString(36);admPatch('pagos',nid,{manual:true,concept:c,category:document.getElementById('np-cat').value,amount:a,month:S.admMonth,status:'pendiente'});render();break}
     case 'del-adm':remove(el.dataset.c,id);render();break;
+    case 'adm-ed':S.admEd=id||null;S.admDel=null;render();break;
+    case 'adm-hid':S.admShowHidden=!S.admShowHidden;render();break;
+    case 'adm-del':{if(S.admDel!==id){S.admDel=id;render();break}S.admDel=null;S.admEd=null;const c=el.dataset.c,x=byId(S[c],id);
+      if(x&&x.manual)remove(c,id);else admPatch(c,id,{hidden:true});toast('Eliminado de este mes. Podés recuperarlo con "Ver eliminados".');render();break}
+    case 'adm-restore':admPatch(el.dataset.c,id,{hidden:false});render();break;
+    case 'adm-reset':admPatch(el.dataset.c,id,{amountOv:null,conceptOv:null,detailOv:null});render();break;
     case 'new-camp':{const t=TODAY().slice(0,7);create('campanas',{name:'Campaña nueva',clientId:'',months:[t,shiftM(t,1),shiftM(t,2)],status:'activa',notes:''}).then(id=>{if(id){S.camp=id;S.infMonth=t;S.infTab='seg';if(S.view!=='influencers')S.view='influencers';render()}});break}
     case 'new-ct':{const c=curCamp();if(!c)break;create('influencers',{name:'',ig:'',followers:'',zone:'',contact:'',notes:''}).then(iid=>{if(!iid)return;create('contrataciones',{campaignId:c.id,influencerId:iid,plan:{post:0,reel:1,tiktok:0,historia:2},price:0,code:'',contract:'',contractLink:'',prod:'',notes:''}).then(cid=>{if(cid){S.drawer={type:'ct',id:cid};S.ctMonth=null;render();setTimeout(()=>{const x=document.getElementById('f-name');x&&x.focus()},30)}})});break}
     case 'open-ct':S.drawer={type:'ct',id};S.ctMonth=null;S.confirm=null;render();break;
@@ -2957,6 +2984,8 @@ document.addEventListener('change',e=>{
   if(el.dataset.pl&&S.planDraft){const [k,f]=el.dataset.pl.split('|');const p=S.planDraft;if(k==='_'){if(f==='client'||f==='month'){S.planDraft=planDraft(f==='client'?el.value:p.client,f==='month'?(el.value||p.month):p.month);S.planDraft.spread=p.spread}else p.spread=el.value==='1'}else p.rows[k][f]=f==='qty'?Math.max(0,Math.round(+el.value||0)):el.value;render()}
   if(el.dataset.cob){const [id,f]=el.dataset.cob.split('|');const d={[f]:el.value};if(f==='status'&&el.value==='facturado'&&!(byId(S.cobros,id)||{}).invDate)d.invDate=TODAY();if(f==='status'&&el.value==='cobrado'&&!(byId(S.cobros,id)||{}).paidDate)d.paidDate=TODAY();admPatch('cobros',id,d);if(f!=='invoice')render()}
   if(el.dataset.pag){const [id,f]=el.dataset.pag.split('|');admPatch('pagos',id,{[f]:el.value,date:el.value==='pagado'?TODAY():''});render()}
+  if(el.dataset.admed){const [c,id,f]=el.dataset.admed.split('|');const man=(byId(S[c],id)||{}).manual;const v=f==='amount'?(+el.value||0):el.value.trim();
+    admPatch(c,id,man?{[f]:v}:{[f+'Ov']:v});render()}
   if(el.dataset.nom){admPatch('nomina',el.dataset.nom,{amount:+el.value||0});render()}
   if(el.dataset.ui==='camp'){S.camp=el.value;S.infMonth=null;render()}
   if(el.dataset.plan){const [cid,k]=el.dataset.plan.split('|');const ct=byId(S.contrataciones,cid);patch('contrataciones',cid,{plan:Object.assign({},ct.plan||{},{[k]:Math.max(0,Math.round(+el.value||0))})});render()}
