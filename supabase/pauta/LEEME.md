@@ -73,3 +73,8 @@ Si la app de Meta está trabada, el robot puede leer los mismos números por Win
 
 Mientras exista `WINDSOR_API_KEY`, el robot usa Windsor.ai. Para volver a la app propia, se borra ese secreto.
 Plan Basic de Windsor (aprox. US$ 19–23/mes): hasta 75 cuentas, datos que se renuevan una vez por día. Plan Standard: se renuevan cada hora.
+
+## Ficha de marca para Collab IA (08_ficha_marca.sql)
+En Base > Pauta > (cliente) hay una sección **Ficha de marca para Collab IA**: qué vende, ticket promedio, costo máximo por venta, público, ofertas, cómo cierra la venta, tono, temporadas y cosas a evitar.
+Collab IA la usa en el resumen semanal, el informe mensual y el chat del portal. El cliente no la ve.
+Instalar: correr `08_ficha_marca.sql` (no borra nada) y volver a desplegar `pauta-sync` y `portal`.
