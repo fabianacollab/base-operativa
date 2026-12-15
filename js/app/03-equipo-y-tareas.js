@@ -6,13 +6,13 @@ const ROLL=Object.fromEntries(ROLES);
 const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejecutiva',andrea:'diseno',mario:'diseno',celeste:'content',azul:'content',audiovisual:'audiovisual',gus:'audiovisual',nadia:'pauta'};
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
-  direccion:['inicio','mis','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','portal','admin','clientes','equipo'],
+  direccion:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','portal','horas','capacidad','admin','clientes','equipo'],
   // Ejecutiva/o de cuentas: sin Administración ni Equipo (solo Dirección), con Pauta
-  ejecutiva:['inicio','mis','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','clientes'],
-  diseno:['inicio','mis','tareas','reuniones','clientes'],
-  content:['inicio','mis','tareas','reuniones','audiovisual','clientes'],
-  audiovisual:['inicio','mis','audiovisual','tareas','clientes'],
-  pauta:['inicio','mis','pauta','portal','tareas','reuniones','influencers','clientes']};
+  ejecutiva:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','horas','capacidad','clientes'],
+  diseno:['inicio','mis','tareas','contenidos','reuniones','horas','clientes'],
+  content:['inicio','mis','tareas','contenidos','reuniones','audiovisual','horas','clientes'],
+  audiovisual:['inicio','mis','audiovisual','tareas','contenidos','horas','clientes'],
+  pauta:['inicio','mis','pauta','portal','tareas','reuniones','influencers','horas','clientes']};
 const me=()=>S.viewAs?byId(S.team,S.viewAs)||null:myTeam();
 function curRole(){if(!S.viewAs&&(S.realOwner||S.realAdm))return 'direccion';const p=me();return p?rolOf(p):'diseno'}
 function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>v!=='admin'||S.isOwner)}
@@ -187,7 +187,7 @@ function render(){
   const m=document.getElementById('main');
   const banner=S.status==='offline'?`<div class="banner">No se pudo conectar con la base. Revisá internet y recargá la página.</div>`:(S.canWrite===false?`<div class="banner">Estás viendo la base en modo lectura. Pedile a Fabi acceso de edición para cargar cambios.</div>`:'');
   if(S.status==='live'&&S.loaded.team){const al=allowedViews();if(!al.includes(S.view))S.view=al[0]}
-  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,portal:vPortal,admin:vAdmin,clientes:()=>{const c=S.mx.cli&&byId(S.clients,S.mx.cli);return c?vFicha(c):vClientes()},equipo:vEquipo}[S.view])();
+  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,portal:vPortal,admin:vAdmin,clientes:()=>{const c=S.mx.cli&&byId(S.clients,S.mx.cli);return c?vFicha(c):vClientes()},equipo:vEquipo}[S.view]||(AG.views[S.view])||vInicio)();
   renderDrawer();mxCardTables();
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName!=='SELECT')el.value=keep.v;el.focus();try{if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}el.scrollTop=keep.st}}
 }
@@ -196,6 +196,7 @@ function renderNav(){
   const ot=S.tasks.filter(open).length;
   SC=null;const xc=S.clients.filter(c=>clientMonth(c.id,TODAY().slice(0,7)).count>0).length;
   const counts={alcance:xc?`<span class="ct bad" title="Clientes con extras este mes">${xc}</span>`:'',tareas:ot?`<span class="ct${od?' bad':''}">${od?od+' venc.':ot}</span>`:'',reuniones:'',clientes:'',equipo:'',inicio:'',audiovisual:(()=>{const mm=TODAY().slice(0,7);const n=S.clients.filter(c=>avCfg(c).on).reduce((a,c)=>a+avStats(c,mm).xdef,0);return n?`<span class="ct" title="Extras de audiovisual sin definir este mes">${n}</span>`:''})()};
+  AG.counts.forEach(f=>{try{Object.assign(counts,f()||{})}catch(e){}});
   {const p=me();if(p){const ow=myWork(p.id).filter(w=>w.status!=='cliente'&&w.due&&w.due<TODAY()).length,on=myWork(p.id).length;counts.mis=on?`<span class="ct${ow?' bad':''}">${ow?ow+' venc.':on}</span>`:''}}
   const AL=S.status==='live'&&S.loaded.team?allowedViews():VIEWS.map(v=>v[0]).filter(v=>v!=='admin'||S.isOwner);
   document.getElementById('nav').innerHTML=VIEWS.filter(v=>AL.includes(v[0])).map(([k,l,ic])=>`<button data-act="go" data-v="${k}" class="${S.view===k?'on':''}">${I[ic]}<span class="tx">${l}</span>${counts[k]||''}</button>`).join('');

@@ -2,6 +2,10 @@
 'use strict';
 /* ---------- icons ---------- */
 const I={
+ funnel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17.5h2"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ gauge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17a9 9 0 1117 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14.5" r="1.3"/></svg>',
  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>',
  ads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
@@ -34,7 +38,10 @@ const fmonth=p=>{const [y,m]=p.split('-').map(Number);return MESL[m-1]+' '+y};
 const shiftM=(p,n)=>{const [y,m]=p.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const VIEWS=[['inicio','Inicio','home'],['mis','Mis tareas','me'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+const VIEWS=[['inicio','Inicio','home'],['mis','Mis tareas','me'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['ventas','Ventas','funnel'],['contenidos','Calendario','cal'],['pauta','Pauta','ads'],['horas','Horas','clock'],['capacidad','Capacidad','gauge'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+
+/* ---------- módulos de agencia (14-19): cada uno se registra acá ---------- */
+const AG={views:{},colls:[],acts:[],changes:[],alerts:[],counts:[]};
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,

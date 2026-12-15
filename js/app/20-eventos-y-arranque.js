@@ -1,4 +1,4 @@
-/* Base · 12-eventos-y-arranque — se carga en orden desde index.html; todos los archivos de js/app comparten las mismas variables. */
+/* Base · 20-eventos-y-arranque — se carga último desde index.html; todos los archivos de js/app comparten las mismas variables. */
 'use strict';
 let fileTarget=null;
 document.getElementById('file-pick').addEventListener('change',async e=>{
@@ -15,6 +15,7 @@ document.addEventListener('click',e=>{
   if(el.classList.contains('card')&&dragMoved)return;
   if(fdAct(a,el))return;
   if(mxAct(a,el,e))return;
+  if(AG.acts.some(f=>f(a,el,e)))return;
   switch(a){
     case 'go':go(el.dataset.v);break;
     case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':pzAct(a,id);break;
@@ -161,6 +162,7 @@ let softT;function renderNavSoft(){clearTimeout(softT);softT=setTimeout(()=>{/* 
 document.addEventListener('change',e=>{
   const el=e.target;
   if(fdChange(el))return;
+  if(AG.changes.some(f=>f(el)))return;
   if(el.dataset.bind&&(el.tagName==='SELECT'||['date','time'].includes(el.type))){bindVal(el);const [c,i,fl]=el.dataset.bind.split('|');if(c==='tasks'&&(fl==='type'||fl==='clientId'))autoAssign(i);render()}
   if(el.dataset.scope){const [cid,k]=el.dataset.scope.split('|');const c=byId(S.clients,cid);patch('clients',cid,{scope:Object.assign({},c.scope||{},{[k]:el.value===''?0:Math.max(0,Math.round(+el.value))})});render()}
   if(el.dataset.corr){patch('clients',el.dataset.corr,{corr:el.value===''?null:+el.value});render()}
@@ -211,7 +213,7 @@ render();
   if(!d){S.status='offline';render();return}
   db=d;user=u;
   if(u){S.me.uid=await u.id();S.realOwner=await u.isOwner();S.realAdm=!S.realOwner&&await u.canEdit();applyPerms();const cw=await u.can('data.write');S.canWrite=cw===null?null:cw;if(cw===false)document.body.classList.add('ro')}else S.canWrite=null;
-  ['clients','team','meetings','tasks','finanzas','eventos','items','costos','influencers','campanas','contrataciones','posteos','costosInf','cobros','pagos','nomina','videos','avProv','avServ','avCostos','avShoots'].forEach(c=>{
+  ['clients','team','meetings','tasks','finanzas','eventos','items','costos','influencers','campanas','contrataciones','posteos','costosInf','cobros','pagos','nomina','videos','avProv','avServ','avCostos','avShoots'].concat(AG.colls).forEach(c=>{
     db.collection(c).onSnapshot(snap=>{
       const key=c==='finanzas'?'fin':c;
       S[key]=snap.docs.map(x=>{const o=Object.assign({id:x.id},x.data());const p=pend[c+'/'+x.id];return p?Object.assign(o,p):o});
