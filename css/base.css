@@ -723,3 +723,4 @@ button,a,[data-act],select,input,label{touch-action:manipulation;-webkit-tap-hig
 .pz-obj .t{font-weight:700;font-size:16px} .pz-obj .g{font-size:13px;opacity:.85;margin-top:2px} .pz-obj .n{margin-top:10px;font-size:14px} .pz-obj .n b{font-size:22px} .pz-obj .s{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 .pz-obj .pz-s{background:rgba(255,255,255,.9);border-radius:6px;padding:1px 6px}
 tr.pz-sub td{border-top:0}
+.pz-tc{display:inline-flex;align-items:center;gap:4px;white-space:nowrap} .pz-tc .in{width:84px}

@@ -46,6 +46,8 @@ const pzEditPer=()=>{const r=pzRango();return r.periodo||pzPer()};
 function pzCliSel(){const cs=(S.pz.cuentas||[]).slice().sort((a,b)=>String(a.cliente).localeCompare(String(b.cliente)));
   return `<select class="in" id="pz-cli" data-pz="1" aria-label="Cliente"><option value="">Todos los clientes</option>${cs.map(c=>`<option value="${esc(c.cuenta_id)}" ${S.pz.det===c.cuenta_id?'selected':''}>${esc(c.cliente)}${cs.filter(x=>x.cliente===c.cliente).length>1?' · '+(PZ_RED[c.red||'meta']||''):''}</option>`).join('')}</select>`}
 function pzPeriod(el){
+  if(el.id==='pz-mon'||el.id==='pz-tc'){if(el.id==='pz-mon')S.pz.ver=el.value==='USD'?'USD':'PYG';else{const t=pzParse(el.value);if(t>0)S.pz.tc=t}
+    try{localStorage.setItem('pz-ver',S.pz.ver);localStorage.setItem('pz-tc',String(S.pz.tc))}catch(e){}render();return}
   if(el.id==='pz-cli'){S.pz.det=el.value||null;S.pz.inf=null;S.pz.infK=null;if(S.pz.det)pzInforme();render();window.scrollTo(0,0);return}
   if(el.id==='pz-adf'||el.id==='pz-adc'){S.pz[el.id==='pz-adf'?'adf':'adc']=el.value;S.pz.adAll=false;render();return}
   if(el.id==='pz-per'){S.pz.sel=el.value;if(el.value==='custom'&&!S.pz.cDesde){S.pz.cDesde=pzPer()+'-01';S.pz.cHasta=TODAY()}}
@@ -60,7 +62,15 @@ async function pzLoad(){
   catch(e){S.pz.state=/PGRST205|42P01|does not exist|schema cache/i.test((e&&(e.code+' '+e.message))||'')?'missing':'error';S.pz.err=(e&&e.message)||''}
   if(S.view==='pauta')render();
 }
-function pzMoney(n,cur,d=0){return cur==='PYG'?gs(n):usd(n,d)}
+/* Moneda para ver Pauta: Gs. o US$ (cada usuario elige; se guarda en este navegador).
+   Cada cuenta trae su moneda de Meta; si es otra, se convierte con la cotización cargada (1 US$ = Gs. X). */
+const pzLS=(k,v)=>{try{return localStorage.getItem(k)||v}catch(e){return v}};
+S.pz.ver=pzLS('pz-ver','PYG');S.pz.tc=+pzLS('pz-tc',0)||6000;
+const pzMon=c=>c==='USD'?'USD':'PYG';
+function pzConv(n,cur){n=+n||0;const de=pzMon(cur),a=S.pz.ver;return de===a?n:a==='PYG'?n*S.pz.tc:n/S.pz.tc}
+function pzMoney(n,cur,d=0){const v=pzConv(n,cur);return S.pz.ver==='PYG'?gs(Math.round(v)):usd(v,Math.abs(v)<1000&&(d||pzMon(cur)!=='USD')?2:d)}
+function pzMonSel(){return `<select class="in" id="pz-mon" data-pz="1" aria-label="Moneda" title="Ver los montos en guaraníes o en dólares"><option value="PYG" ${S.pz.ver==='PYG'?'selected':''}>Ver en Gs.</option><option value="USD" ${S.pz.ver==='USD'?'selected':''}>Ver en US$</option></select>`+
+  ((S.pz.cuentas||[]).some(c=>pzMon(c.moneda)!==S.pz.ver)?`<label class="pz-tc hint">1 US$ = Gs. <input class="in" id="pz-tc" data-pz="1" type="text" inputmode="numeric" value="${pzNum(S.pz.tc)}" aria-label="Cotización del dólar en guaraníes"></label>`:'')}
 // Montos: acepta "2.500.000", "2500000" o "1.500,50"
 const pzParse=s=>{s=String(s||'').trim();if(s==='')return null;const n=Number(s.replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));return isFinite(n)?n:null};
 function pzAgo(t){if(!t)return 'todavía sin datos';const m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`}
@@ -225,7 +235,7 @@ function pzDetalle(){
   const opt=(k,l)=>`<option value="${k}" ${S.pz.sel===k?'selected':''}>${esc(l)}</option>`;
   const perSel=`<select class="in" id="pz-per" data-pz="1" aria-label="Período">${pzRangos().map(x=>opt(x.k,x.l)).join('')}<optgroup label="Meses anteriores">${pzMeses().map(x=>opt(x.k,x.l)).join('')}</optgroup>${opt('custom','Personalizado…')}</select>
     ${S.pz.sel==='custom'?`<input class="in" type="date" id="pz-desde" data-pz="1" value="${esc(R.desde)}" max="${TODAY()}" aria-label="Desde"><input class="in" type="date" id="pz-hasta" data-pz="1" value="${esc(R.hasta)}" max="${TODAY()}" aria-label="Hasta">`:''}`;
-  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools pz-noprint">${pzCliSel()}${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
+  const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools pz-noprint">${pzCliSel()}${perSel}${pzMonSel()}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
   const fichaH=pzFichaH(c);
   if(!I)return head+fichaH+(S.pz.infErr?`<div class="pz-demo" role="alert"><b>No se pudo traer el informe.</b><span>${esc(S.pz.infErr)}</span></div>`:`<div class="pz-demo" role="note"><b>Cargando…</b><span>Trayendo los números de Meta (vía Windsor.ai). Tarda unos segundos.</span></div>`);
   const T=I.total||{},A=I.anterior||{},P=T.principal||{},PA=A.principal||{};
@@ -300,8 +310,9 @@ function vPauta(){
   // Los objetivos de un mismo cliente van juntos; el cliente que necesita más atención, arriba
   const hMin={};rows0.forEach(r=>{const k=r.cid||r.name;hMin[k]=Math.min(hMin[k]??101,r.health)});
   const rows=rows0.slice().sort((a,b)=>hMin[a.cid||a.name]-hMin[b.cid||b.name]||String(a.cid||a.name).localeCompare(String(b.cid||b.name))||((a.obj||{}).i||0)-((b.obj||{}).i||0));
-  const mo=(n,d)=>pzMoney(n,cur,d);
-  const spent=rows.reduce((s,r)=>s+(r.spentAll!=null?r.spentAll:r.spent),0),budget=rows.reduce((s,r)=>s+r.budget,0),rev=rows.reduce((s,r)=>s+r.revenue,0),res=rows.reduce((s,r)=>s+r.done,0);
+  // Totales de todos los clientes, ya pasados a la moneda elegida (puede haber cuentas en Gs. y en US$)
+  const mo=(n,d)=>pzMoney(n,S.pz.ver,d),cv=r=>x=>pzConv(x,r.moneda||cur);
+  const spent=rows.reduce((s,r)=>s+cv(r)(r.spentAll!=null?r.spentAll:r.spent),0),budget=rows.reduce((s,r)=>s+cv(r)(r.budget),0),rev=rows.reduce((s,r)=>s+cv(r)(r.revenue),0),res=rows.reduce((s,r)=>s+r.done,0);
   const al=pzAlerts(rows,m,camps);const urg=al.filter(x=>x[0]==='bad').length;
   const kpi=(n,t,d,cls)=>`<div class="panel kpi"><span class="t">${t}</span><span class="n">${n}</span><span class="d ${cls||''}">${d}</span></div>`;
   const hc=h=>h>=75?'ok':h>=55?'warn':'bad';
@@ -314,14 +325,14 @@ function vPauta(){
   const perTxt=act?`Día ${m.day} de ${m.days}: el ritmo ideal de gasto hoy es ${Math.round(m.frac*100)}% del presupuesto.`:`${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${m.modo==='mes'?' (mes cerrado)':` (${R.dias} ${R.dias===1?'día':'días'})`}.`;
   const lbl=act?'del mes':m.modo==='mes'?'de '+fmonth(R.periodo).split(' ')[0].toLowerCase():'del período';
   if(real&&S.pz.sinRango)note+=`<div class="pz-demo" role="note"><b>Falta un paso.</b><span>Para ver días, semanas o fechas a elección hay que correr supabase/pauta/05_historial.sql en Supabase. Mientras tanto podés elegir meses.</span></div>`;
-  return `<div class="head"><div class="grow"><h1>Pauta</h1><p>Inversión, resultados y alertas de todos los clientes juntos. Elegí un cliente arriba para ver solo el suyo. ${perTxt}${real?` Revisado ${pzAgo(last)}; Meta entrega los números por Windsor.ai una vez por día.`:''}</p></div>${real?`<div class="tools pz-tools">${pzCliSel()}${perSel}<button class="btn" data-act="pz-sync" ${S.pz.busy?'disabled':''}>${S.pz.busy?'Actualizando…':'Actualizar ahora'}</button></div>`:''}</div>
+  return `<div class="head"><div class="grow"><h1>Pauta</h1><p>Inversión, resultados y alertas de todos los clientes juntos. Elegí un cliente arriba para ver solo el suyo. ${perTxt}${real?` Revisado ${pzAgo(last)}; Meta entrega los números por Windsor.ai una vez por día.`:''}</p></div>${real?`<div class="tools pz-tools">${pzCliSel()}${perSel}${pzMonSel()}<button class="btn" data-act="pz-sync" ${S.pz.busy?'disabled':''}>${S.pz.busy?'Actualizando…':'Actualizar ahora'}</button></div>`:''}</div>
   ${note}
   <div class="kpis pz-kpis">
     ${kpi(mo(spent),'Inversión '+lbl,m.modo==='rango'?`${R.dias} ${R.dias===1?'día':'días'}`:budget?`${Math.round(spent/budget*100)}% de lo contratado`:'sin presupuesto cargado')}
     ${kpi(mo(rev),'Ventas reales',m.modo==='rango'&&!R.meses.length?'se cargan por mes completo':'cargadas por los clientes')}
-    ${kpi(spent&&rev?pzNum(rev/spent,1):'—','Retorno (ROAS)',`por cada ${cur==='PYG'?'Gs. 1':'US$ 1'} invertido`,'ok')}
+    ${kpi(spent&&rev?pzNum(rev/spent,1):'—','Retorno (ROAS)',`por cada ${S.pz.ver==='PYG'?'Gs. 1':'US$ 1'} invertido`,'ok')}
     ${(()=>{// No se suman tipos distintos (alcance + registros no es un número real): un tipo = total y costo; varios = desglose
-      const t={},g={};rows.forEach(r=>{if(r.tipo){t[r.tipo]=(t[r.tipo]||0)+r.done;g[r.tipo]=(g[r.tipo]||0)+(r.mainSpent!=null?r.mainSpent:r.spent)}Object.entries(r.otros||{}).forEach(([k,v])=>t[k]=(t[k]||0)+v)});
+      const t={},g={};rows.forEach(r=>{if(r.tipo){t[r.tipo]=(t[r.tipo]||0)+r.done;g[r.tipo]=(g[r.tipo]||0)+cv(r)(r.mainSpent!=null?r.mainSpent:r.spent)}Object.entries(r.otros||{}).forEach(([k,v])=>t[k]=(t[k]||0)+v)});
       const tipos=Object.keys(g).filter(k=>t[k]>0);
       if(tipos.length===1){const k=tipos[0],w=PZ_TIPO[k]||[k,k];return kpi(pzNum(t[k]),w[1].charAt(0).toUpperCase()+w[1].slice(1)+' '+lbl,pzDesg(t)||'')+kpi(mo(g[k]/t[k],cur==='PYG'?0:2),'Costo por '+w[0],'de todos los clientes')}
       return kpi(pzNum(tipos.length),'Tipos de resultado '+lbl,pzDesg(t)||'todavía sin resultados')+kpi('—','Costo por resultado','cada cliente mide algo distinto: mirá la tabla o elegí un cliente')})()}
