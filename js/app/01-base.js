@@ -38,10 +38,10 @@ const fmonth=p=>{const [y,m]=p.split('-').map(Number);return MESL[m-1]+' '+y};
 const shiftM=(p,n)=>{const [y,m]=p.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const VIEWS=[['inicio','Inicio','home'],['mis','Mis tareas','me'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['ventas','Ventas','funnel'],['contenidos','Calendario','cal'],['pauta','Pauta','ads'],['horas','Horas','clock'],['capacidad','Capacidad','gauge'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+const VIEWS=[['inicio','Inicio','home'],['mis','Mis tareas','me'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['ventas','Ventas','funnel'],['contenidos','Calendario','cal'],['pauta','Pauta','ads'],['redes','Redes','star'],['horas','Horas','clock'],['plantillas','Plantillas','note'],['ia','Collab IA','spark'],['capacidad','Capacidad','gauge'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
 
 /* ---------- módulos de agencia (14-19): cada uno se registra acá ---------- */
-const AG={views:{},colls:[],acts:[],changes:[],alerts:[],counts:[]};
+const AG={views:{},colls:[],acts:[],changes:[],alerts:[],counts:[],ficha:[],fichaTop:[],inicioDir:[],gated:{},on:k=>!!((byId(S.agcfg||[],'modulos')||{})[k])};
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,

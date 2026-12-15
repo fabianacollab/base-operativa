@@ -6,16 +6,16 @@ const ROLL=Object.fromEntries(ROLES);
 const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejecutiva',andrea:'diseno',mario:'diseno',celeste:'content',azul:'content',audiovisual:'audiovisual',gus:'audiovisual',nadia:'pauta'};
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
-  direccion:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','portal','horas','capacidad','admin','clientes','equipo'],
+  direccion:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','redes','portal','horas','capacidad','plantillas','ia','admin','clientes','equipo'],
   // Ejecutiva/o de cuentas: sin Administración ni Equipo (solo Dirección), con Pauta
-  ejecutiva:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','horas','capacidad','clientes'],
-  diseno:['inicio','mis','tareas','contenidos','reuniones','horas','clientes'],
-  content:['inicio','mis','tareas','contenidos','reuniones','audiovisual','horas','clientes'],
+  ejecutiva:['inicio','mis','reuniones','tareas','contenidos','ventas','alcance','audiovisual','eventos','influencers','pauta','redes','horas','capacidad','plantillas','ia','clientes'],
+  diseno:['inicio','mis','tareas','contenidos','reuniones','horas','ia','clientes'],
+  content:['inicio','mis','tareas','contenidos','reuniones','audiovisual','horas','ia','clientes'],
   audiovisual:['inicio','mis','audiovisual','tareas','contenidos','horas','clientes'],
-  pauta:['inicio','mis','pauta','portal','tareas','reuniones','influencers','horas','clientes']};
+  pauta:['inicio','mis','pauta','redes','portal','tareas','reuniones','influencers','horas','ia','clientes']};
 const me=()=>S.viewAs?byId(S.team,S.viewAs)||null:myTeam();
 function curRole(){if(!S.viewAs&&(S.realOwner||S.realAdm))return 'direccion';const p=me();return p?rolOf(p):'diseno'}
-function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>v!=='admin'||S.isOwner)}
+function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>(v!=='admin'||S.isOwner)&&(!AG.gated[v]||AG.on(AG.gated[v])))}
 function applyPerms(){const dir=S.viewAs?rolOf(byId(S.team,S.viewAs))==='direccion':(!!S.realOwner||!!S.realAdm);S.isOwner=dir;S.avMoney=dir}
 const isLead=()=>['direccion','ejecutiva'].includes(curRole());
 function viewAsBox(){
@@ -198,7 +198,7 @@ function renderNav(){
   const counts={alcance:xc?`<span class="ct bad" title="Clientes con extras este mes">${xc}</span>`:'',tareas:ot?`<span class="ct${od?' bad':''}">${od?od+' venc.':ot}</span>`:'',reuniones:'',clientes:'',equipo:'',inicio:'',audiovisual:(()=>{const mm=TODAY().slice(0,7);const n=S.clients.filter(c=>avCfg(c).on).reduce((a,c)=>a+avStats(c,mm).xdef,0);return n?`<span class="ct" title="Extras de audiovisual sin definir este mes">${n}</span>`:''})()};
   AG.counts.forEach(f=>{try{Object.assign(counts,f()||{})}catch(e){}});
   {const p=me();if(p){const ow=myWork(p.id).filter(w=>w.status!=='cliente'&&w.due&&w.due<TODAY()).length,on=myWork(p.id).length;counts.mis=on?`<span class="ct${ow?' bad':''}">${ow?ow+' venc.':on}</span>`:''}}
-  const AL=S.status==='live'&&S.loaded.team?allowedViews():VIEWS.map(v=>v[0]).filter(v=>v!=='admin'||S.isOwner);
+  const AL=S.status==='live'&&S.loaded.team?allowedViews():VIEWS.map(v=>v[0]).filter(v=>(v!=='admin'||S.isOwner)&&!AG.gated[v]);
   document.getElementById('nav').innerHTML=VIEWS.filter(v=>AL.includes(v[0])).map(([k,l,ic])=>`<button data-act="go" data-v="${k}" class="${S.view===k?'on':''}">${I[ic]}<span class="tx">${l}</span>${counts[k]||''}</button>`).join('');
   const bb=document.getElementById('bellbox');if(bb)bb.innerHTML=`<button class="bell mx-sbtn" data-act="mx-search" aria-label="Buscar (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="tx">Buscar</span><kbd>Ctrl K</kbd></button>`+bellHtml()+viewAsBox();
   const c=document.getElementById('conn');

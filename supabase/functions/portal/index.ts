@@ -399,6 +399,33 @@ async function responderContenido(db: SupabaseClient, a: Fila, b: Fila) {
   return { status: 200, body: { ok: true } };
 }
 
+// ---------- Encuesta de satisfacción mensual (Base > ficha del cliente) ----------
+// Se guarda en docs (coll 'encuestas'), una por persona y mes. Se pregunta del día 20 a fin de mes.
+async function encuestaEstado(db: SupabaseClient, a: Fila) {
+  const hoy = new Date(), mes = periodoDe(hoy);
+  if (hoy.getDate() < 20) return { status: 200, body: { pedir: false } };
+  const { data } = await db.from("docs").select("id").eq("coll", "encuestas").eq("id", `${a.client_id}_${mes}_${a.id}`).maybeSingle();
+  return { status: 200, body: { pedir: !data, mes } };
+}
+async function encuestaResponder(db: SupabaseClient, a: Fila, b: Fila) {
+  const nota = Number(b.nota);
+  if (!Number.isInteger(nota) || nota < 0 || nota > 10) return { status: 400, body: { error: "Elegí un número del 0 al 10." } };
+  const mes = periodoDe(new Date()), ahora = Date.now();
+  const comentario = String(b.comentario || "").trim().slice(0, 1000);
+  const { error } = await db.from("docs").upsert({ coll: "encuestas", id: `${a.client_id}_${mes}_${a.id}`, data: { clientId: a.client_id, cliente: a.cliente, mes, nota, comentario, persona: a.nombre, at: ahora, createdAt: ahora }, updated_at: new Date().toISOString() });
+  if (error) return { status: 500, body: { error: "No se pudo guardar. Probá de nuevo." } };
+  if (nota <= 6) { // aviso a Dirección y a la ejecutiva de la cuenta
+    const [{ data: cl }, { data: eq }] = await Promise.all([
+      db.from("docs").select("data").eq("coll", "clients").eq("id", a.client_id).maybeSingle(),
+      db.from("docs").select("id,data").eq("coll", "team"),
+    ]);
+    const para = new Set<string>((eq || []).filter((p: Fila) => (p.data?.rol || "") === "direccion" || ["fabi", "angie"].includes(p.id)).map((p: Fila) => p.id));
+    if (cl?.data?.assign?.ejecutiva) para.add(cl.data.assign.ejecutiva);
+    for (const to of para) await db.from("docs").insert({ coll: "notifs", id: crypto.randomUUID().replace(/-/g, "").slice(0, 20), data: { to, by: "", kind: "encuesta", nota, text: comentario.slice(0, 200), cliente: a.cliente, title: a.cliente, clientId: a.client_id, at: ahora, read: false, emailed: false } });
+  }
+  return { status: 200, body: { ok: true } };
+}
+
 // ---------- Ventas que carga el cliente ----------
 async function guardarVentas(db: SupabaseClient, a: Fila, b: Fila) {
   const per: Fila = { ...PERMISOS_DEF, ...(a.permisos || {}) };
@@ -544,7 +571,7 @@ Deno.serve(async (req) => {
       return json({ sesion: await crearSesion(secreto, a), nombre: a.nombre, cliente: a.cliente });
     }
 
-    if (accion === "datos" || accion === "cambiar_clave" || accion === "ia" || accion === "ventas_guardar" || accion === "reporte_pdf" || accion === "contenidos" || accion === "contenido_responder") {
+    if (accion === "datos" || accion === "cambiar_clave" || accion === "ia" || accion === "ventas_guardar" || accion === "reporte_pdf" || accion === "contenidos" || accion === "contenido_responder" || accion === "encuesta" || accion === "encuesta_responder") {
       const s = await leerSesion(secreto, req.headers.get("x-portal-token") || String(b.sesion || ""));
       if (!s) return json({ error: "Tu sesión venció. Entrá de nuevo." }, 401);
       const { data: a } = await db.from("portal_accesos").select("*").eq("id", s.a).maybeSingle();
@@ -555,6 +582,8 @@ Deno.serve(async (req) => {
       if (accion === "reporte_pdf") { const r = await reportePdf(db, a, b); return json(r.body, r.status); }
       if (accion === "contenidos") { const r = await contenidosCliente(db, a, b); return json(r.body, r.status); }
       if (accion === "contenido_responder") { const r = await responderContenido(db, a, b); return json(r.body, r.status); }
+      if (accion === "encuesta") { const r = await encuestaEstado(db, a); return json(r.body, r.status); }
+      if (accion === "encuesta_responder") { const r = await encuestaResponder(db, a, b); return json(r.body, r.status); }
       const nueva = String(b.nueva || "");
       if (nueva.length < 8) return json({ error: "La contraseña nueva tiene que tener al menos 8 caracteres." }, 400);
       const { data: ok } = await db.rpc("portal_coincide", { p_pass: String(b.actual || ""), p_hash: a.pass_hash });

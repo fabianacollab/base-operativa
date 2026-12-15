@@ -703,3 +703,16 @@ button,a,[data-act],select,input,label{touch-action:manipulation;-webkit-tap-hig
   .ag-bars div{grid-template-columns:100px 1fr 52px}
   .ag-mnav b{min-width:0}
 }
+.ag-alta{margin-bottom:16px}.ag-altabar{height:6px;border-radius:3px;background:var(--sunk);margin:0 16px 12px;overflow:hidden}.ag-altabar i{display:block;height:100%;background:var(--ok)}
+.ag-altal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;padding:0 16px 14px}
+.ag-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer;padding:4px 0}.ag-chk input{margin-top:2px;accent-color:var(--ok)}.ag-chk.on span{color:var(--muted);text-decoration:line-through}.ag-chk small{margin-left:auto;font-size:11px}
+@media (max-width:900px){.ag-altal{grid-template-columns:minmax(0,1fr)}}
+.ag-rc{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
+.ag-rc.off{opacity:.55}.ag-rcb{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.ag-pasos{display:flex;flex-direction:column;gap:6px}.ag-paso{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) auto auto;gap:6px;align-items:center}.ag-paso label{display:inline-flex;gap:4px;align-items:center}
+.rows .row.on{background:var(--accent-soft)}
+@media (max-width:760px){.ag-rc{grid-template-columns:1fr 1fr}.ag-rc>input{grid-column:1/-1}.ag-paso{grid-template-columns:1fr auto}.ag-paso select{grid-column:1/-1;order:3}}
+.ag-sat{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 6px;border-radius:6px;font:600 13px var(--f-mono);vertical-align:middle}
+.ag-sat.ok{background:var(--ok-soft);color:var(--ok)}.ag-sat.warn{background:var(--warn-soft);color:var(--warn)}.ag-sat.bad{background:var(--bad-soft);color:var(--bad)}
+.ag-iares{padding:0 16px 16px;white-space:pre-wrap;line-height:1.55;font-size:14.5px}
+@media (max-width:760px){.panel .ph .tools{flex-wrap:wrap;justify-content:flex-end;gap:6px}}
