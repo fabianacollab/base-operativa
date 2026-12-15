@@ -518,6 +518,78 @@ textarea.in{resize:vertical;line-height:1.5}
 .pz-logo{display:none;align-items:baseline;gap:2px;font-size:26px;margin-bottom:6px} .pz-logo b{font-weight:900;letter-spacing:-1px} .pz-logo i{font-weight:300}
 @media (max-width:1100px){.pz-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.pz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Mejoras de experiencia (dic 2026) ===== */
+.mx-sect{margin:6px 0 10px}
+.mx-dia{margin-bottom:18px}.mx-dia .kpis{padding:0 16px;margin-bottom:12px}.mx-dia .kpi{padding:10px 14px}.mx-dia .kpi .n{font-size:26px}
+.mx-dia .mrows{border-top:1px solid var(--line)}.mx-dia .mrow{grid-template-columns:auto minmax(0,1fr) 150px 150px}.mx-dia .mrows .mrow:first-child{border-top:0}.mx-meet{border-top:1px solid var(--line)}
+.mx-fin{gap:4px}.mx-fin .n{font-size:22px!important;font-family:var(--f-mono)!important}.mx-fin.bad .n{color:var(--bad)}.mx-fin.warn .n{color:var(--warn)}
+.mx-al{align-items:center}.mx-al .main{flex:1;min-width:0;cursor:pointer}.mx-al .main:hover .ttl{text-decoration:underline}.mx-al .btn{padding:4px 8px;font-size:12px}.mx-al.seen{opacity:.6}
+.mx-als{padding:6px 0 12px}.mx-tabs{margin-bottom:12px;flex:none;align-self:flex-start}
+.mx-ck{all:unset;cursor:pointer;width:18px;height:18px;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-items:center;flex:none;color:var(--accent-ink)}
+.mx-ck.on{background:var(--accent);border-color:var(--accent)}.mx-ck svg{width:12px;height:12px}.mx-ck:focus-visible{outline:2px solid var(--accent)}
+.row.mx-on{background:var(--accent-soft)}
+.mx-bulk{position:sticky;top:8px;z-index:20;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;margin-bottom:12px;border-radius:var(--r);background:var(--surface);border:1px solid var(--accent);box-shadow:var(--shadow)}
+.mx-bulk.soft{position:static;border-color:var(--line);box-shadow:none;background:var(--bad-soft)}.mx-bulk.soft.ok{background:var(--ok-soft)}
+.mx-bg{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mx-bulk .btn{padding:5px 10px}
+.mx-sw{display:inline-block;width:14px;height:14px;border-radius:4px;background:hsl(var(--h) 65% 55%);margin-right:10px;vertical-align:2px}
+.mx-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:0 16px 12px}.mx-dl>div{display:flex;flex-direction:column;gap:3px;min-width:0}.mx-dl b{font-weight:600}
+.mx-scope{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 16px;padding:10px 16px 14px;border-top:1px solid var(--line)}
+.mx-sbtn kbd{margin-left:auto;font-family:var(--f-mono);font-size:10.5px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted)}
+.mx-th{all:unset;cursor:pointer;text-decoration:underline;margin-left:4px}
+#mx-root .scrim{z-index:60}#mx-root .scrim.clear{background:transparent}
+.mx-pal{position:fixed;z-index:61;top:10vh;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:76vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mx-qrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.mx-qrow svg{width:18px;height:18px;color:var(--muted);flex:none}
+.mx-qrow .in{border:0;font-size:16px;padding:6px 2px;background:transparent}.mx-qrow .in:focus,.mx-qrow .in:focus-visible{outline:none;box-shadow:none}
+.mx-list{overflow:auto}
+.mx-r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;padding:9px 14px;border-top:1px solid var(--line)}
+.mx-r:first-child{border-top:0}.mx-r.on,.mx-r:hover{background:var(--accent-soft)}.mx-r .main{display:flex;flex-direction:column;min-width:0}
+.mx-r .ttl{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mx-r .sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-k{flex:none;width:86px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.mx-fab{position:fixed;z-index:30;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:28px;line-height:1;font-weight:500;cursor:pointer;box-shadow:var(--shadow)}
+.mx-fab:hover{filter:brightness(1.08)}
+.mx-plus{position:fixed;z-index:61;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:220px;display:flex;flex-direction:column;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.mx-plus button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;font-weight:600}.mx-plus button:hover,.mx-plus button:focus-visible{background:var(--sunk)}.mx-plus svg{width:17px;height:17px;color:var(--muted)}
+.ro .mx-fab{display:none}
+@media (max-width:900px){
+  .side{position:sticky;top:0;z-index:25;flex-wrap:wrap;row-gap:6px;padding-top:8px;padding-bottom:6px;overflow:visible}
+  .side .nav{order:3;flex:1 1 100%;overflow-x:auto;scrollbar-width:none;margin:0 -4px}
+  .side .nav::-webkit-scrollbar{display:none}
+  .bellbox{margin-left:auto}
+  .bellbox .vas .lbl{display:none}
+  .bellbox .vas .in{max-width:130px;padding:5px 8px}
+  main{padding-bottom:110px!important}
+  .mx-sbtn kbd{display:none}
+  .bellbox{display:flex;gap:2px;flex:0 1 auto;min-width:0;align-items:center}
+  .bellbox .vas{padding:0 0 0 4px}
+  .nav .ct{white-space:nowrap}
+  .bellbox .bell .tx{display:none}
+  .mx-dl{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+  .tbl table.mx-ct{min-width:0!important;width:100%;border:0}
+  .tbl table.mx-ct thead{display:none}
+  .tbl table.mx-ct tbody,.tbl table.mx-ct tr{display:block}
+  .tbl table.mx-ct tr{border:1px solid var(--line);border-radius:var(--r);margin:0 0 10px;padding:6px 0;background:var(--surface)}
+  .tbl table.mx-ct td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 12px!important;border:0!important;text-align:right;min-height:30px;white-space:normal}
+  .tbl table.mx-ct td::before{content:attr(data-l);font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;flex:none;max-width:45%}
+  .tbl table.mx-ct td:not([data-l])::before,.tbl table.mx-ct td[data-l=""]::before{content:none}
+  .tbl table.mx-ct td.mx-full{display:block;text-align:left}
+  .tbl table.mx-ct td:first-child{font-weight:600;font-size:14.5px}
+  .tbl table.mx-ct td .in{max-width:60%}
+  .tbl table.mx-ct td>div{max-width:100%!important}
+  .panel.tbl{background:transparent;border:0}
+  .mx-bulk{top:64px}
+  .mx-k{width:70px}
+  .kpis{gap:8px}
+  .mx-fin .n{font-size:16px!important;overflow-wrap:anywhere}
+  .kpi .money{font-size:16px!important}
+  .tlist .hdr{display:none}
+  .tlist .row{flex-wrap:wrap;row-gap:4px}
+  .tlist .row .main{flex:1 1 calc(100% - 90px)}
+  .tlist .row .cell:not(.hide){margin-left:auto}
+  .mx-dia .mrow{grid-template-columns:auto minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -532,6 +604,8 @@ textarea.in{resize:vertical;line-height:1.5}
 </div>
 <div id="drawer-root"></div>
 <div class="toasts" id="toasts"></div>
+<div id="mx-root"></div>
+<button class="mx-fab" data-act="mx-plus" data-w aria-label="Cargar algo nuevo">+</button>
 <input type="file" id="imp-file" hidden accept="application/json,.json">
 <input type="file" id="file-pick" hidden accept="image/*,application/pdf,video/*,text/plain,text/csv,text/markdown,application/json">
 
@@ -785,6 +859,10 @@ window.BO={
       const {error}=id?await sb.from('pauta_cuentas').update(rest).eq('id',id):await sb.from('pauta_cuentas').insert(rest);
       if(error)throw err(/duplicate|unique/i.test(error.message||'')?{message:'Esa cuenta ya está conectada'}:error);
     },
+    // Resumen liviano para Inicio, avisos y ficha de cliente: cuentas conectadas y alertas de los últimos 7 días
+    async resumen(){const [c,a]=await Promise.all([sb.from('pauta_cuentas').select('id,client_id,cliente,red,cuenta_id,objetivo,meta,presupuesto,moneda,activo,ultimo_sync,ultimo_error'),
+      sb.from('pauta_alertas').select('*').gte('creado',new Date(Date.now()-7*864e5).toISOString()).order('creado',{ascending:false}).limit(30)]);
+      return {cuentas:c.error?[]:(c.data||[]),alertas:a.error?[]:(a.data||[])}},
     async delCuenta(id){const {error}=await sb.from('pauta_cuentas').delete().eq('id',id);if(error)throw err(error)},
     async saveVentas(row){const {error}=await sb.from('pauta_ventas').upsert(Object.assign({},row,{actualizado:new Date().toISOString()}));if(error)throw err(error)},
     // Informe completo de una cuenta (igual que el Administrador de anuncios) + ventas reales cargadas por el cliente
@@ -871,7 +949,7 @@ const fmonth=p=>{const [y,m]=p.split('-').map(Number);return MESL[m-1]+' '+y};
 const shiftM=(p,n)=>{const [y,m]=p.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const VIEWS=[['mis','Mis tareas','me'],['inicio','Inicio','home'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
+const VIEWS=[['inicio','Inicio','home'],['mis','Mis tareas','me'],['reuniones','Reuniones','meet'],['tareas','Tareas','task'],['alcance','Alcance','scope'],['audiovisual','Audiovisual','video'],['eventos','Eventos','event'],['influencers','Influencers','star'],['pauta','Pauta','ads'],['portal','Portal clientes','key'],['admin','Administración','cash'],['clientes','Clientes','client'],['equipo','Equipo','team']];
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,
@@ -1065,7 +1143,7 @@ function notifText(n){
 }
 const myNotifs=()=>{const p=me();return p?S.notifs.filter(n=>n.to===p.id).sort((a,b)=>(b.at||0)-(a.at||0)):[]};
 function bellHtml(){
-  const p=me();const un=p?myNotifs().filter(n=>!n.read).length:0;
+  const p=me();const un=(p?myNotifs().filter(n=>!n.read).length:0)+(S.status==='live'?mxUnseen():0);
   const need=!S.viewAs&&S.me.uid&&!p&&S.loaded.team;
   return `<button class="bell ${un||need?'on':''}" data-act="bell" aria-label="Avisos${un?' ('+un+' sin leer)':''}">${I.bell}<span class="tx">Avisos</span>${un?`<span class="bct">${un}</span>`:need?'<span class="bct">!</span>':''}</button>`;
 }
@@ -1373,13 +1451,13 @@ const ROLL=Object.fromEntries(ROLES);
 const ROLE_DEF={fabi:'direccion',angie:'direccion',carlos:'ejecutiva',mica:'ejecutiva',andrea:'diseno',mario:'diseno',celeste:'content',azul:'content',audiovisual:'audiovisual',gus:'audiovisual',nadia:'pauta'};
 const rolOf=p=>p?(p.rol||ROLE_DEF[p.id]||'diseno'):'ejecutiva';
 const NAVR={
-  direccion:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','portal','admin','clientes','equipo'],
+  direccion:['inicio','mis','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','portal','admin','clientes','equipo'],
   // Ejecutiva/o de cuentas: sin Administración ni Equipo (solo Dirección), con Pauta
-  ejecutiva:['mis','inicio','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','clientes'],
-  diseno:['mis','tareas','reuniones','clientes'],
-  content:['mis','tareas','reuniones','audiovisual','clientes'],
-  audiovisual:['mis','audiovisual','tareas','clientes'],
-  pauta:['mis','pauta','portal','tareas','reuniones','influencers','clientes']};
+  ejecutiva:['inicio','mis','reuniones','tareas','alcance','audiovisual','eventos','influencers','pauta','clientes'],
+  diseno:['inicio','mis','tareas','reuniones','clientes'],
+  content:['inicio','mis','tareas','reuniones','audiovisual','clientes'],
+  audiovisual:['inicio','mis','audiovisual','tareas','clientes'],
+  pauta:['inicio','mis','pauta','portal','tareas','reuniones','influencers','clientes']};
 const me=()=>S.viewAs?byId(S.team,S.viewAs)||null:myTeam();
 function curRole(){if(!S.viewAs&&(S.realOwner||S.realAdm))return 'direccion';const p=me();return p?rolOf(p):'diseno'}
 function allowedViews(){const r=curRole();return (NAVR[r]||NAVR.ejecutiva).filter(v=>v!=='admin'||S.isOwner)}
@@ -1554,8 +1632,8 @@ function render(){
   const m=document.getElementById('main');
   const banner=S.status==='offline'?`<div class="banner">No se pudo conectar con la base. Revisá internet y recargá la página.</div>`:(S.canWrite===false?`<div class="banner">Estás viendo la base en modo lectura. Pedile a Fabi acceso de edición para cargar cambios.</div>`:'');
   if(S.status==='live'&&S.loaded.team){const al=allowedViews();if(!al.includes(S.view))S.view=al[0]}
-  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,portal:vPortal,admin:vAdmin,clientes:vClientes,equipo:vEquipo}[S.view])();
-  renderDrawer();
+  m.innerHTML=banner+viewAsBanner()+({mis:vMis,inicio:vInicio,reuniones:vReuniones,tareas:vTareas,alcance:vAlcance,audiovisual:vAudiovisual,eventos:vEventos,influencers:vInfluencers,pauta:vPauta,portal:vPortal,admin:vAdmin,clientes:()=>{const c=S.mx.cli&&byId(S.clients,S.mx.cli);return c?vFicha(c):vClientes()},equipo:vEquipo}[S.view])();
+  renderDrawer();mxCardTables();
   if(keep){const el=document.getElementById(keep.id);if(el){if(el.tagName!=='SELECT')el.value=keep.v;el.focus();try{if(keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}el.scrollTop=keep.st}}
 }
 function renderNav(){
@@ -1566,14 +1644,15 @@ function renderNav(){
   {const p=me();if(p){const ow=myWork(p.id).filter(w=>w.status!=='cliente'&&w.due&&w.due<TODAY()).length,on=myWork(p.id).length;counts.mis=on?`<span class="ct${ow?' bad':''}">${ow?ow+' venc.':on}</span>`:''}}
   const AL=S.status==='live'&&S.loaded.team?allowedViews():VIEWS.map(v=>v[0]).filter(v=>v!=='admin'||S.isOwner);
   document.getElementById('nav').innerHTML=VIEWS.filter(v=>AL.includes(v[0])).map(([k,l,ic])=>`<button data-act="go" data-v="${k}" class="${S.view===k?'on':''}">${I[ic]}<span class="tx">${l}</span>${counts[k]||''}</button>`).join('');
-  const bb=document.getElementById('bellbox');if(bb)bb.innerHTML=bellHtml()+viewAsBox();
+  const bb=document.getElementById('bellbox');if(bb)bb.innerHTML=`<button class="bell mx-sbtn" data-act="mx-search" aria-label="Buscar (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="tx">Buscar</span><kbd>Ctrl K</kbd></button>`+bellHtml()+viewAsBox();
   const c=document.getElementById('conn');
-  c.innerHTML=S.status==='live'?`<span class="dot ok"></span>En línea${window.BO&&BO.member?' · '+esc(BO.member.email):''}<button class="out" data-act="logout">Salir</button>`:S.status==='offline'?`<span class="dot bad"></span>Sin conexión a la base`:`<span class="dot"></span>Conectando…`;
+  c.innerHTML=S.status==='live'?`<span class="dot ok"></span>En línea${window.BO&&BO.member?' · '+esc(BO.member.email):''}<button class="out" data-act="logout">Salir</button><br>Tema: ${mxThemeBtn()}`:S.status==='offline'?`<span class="dot bad"></span>Sin conexión a la base`:`<span class="dot"></span>Conectando…`;
 }
 const loading=()=>S.status==='connecting'&&!S.loaded.tasks;
 
 /* ----- Inicio ----- */
 function vInicio(){
+  if(!isLead())return vInicioPersonal();
   const t=TODAY(),wk=addDays(t,7);
   const ot=S.tasks.filter(open);
   const over=ot.filter(x=>x.due&&x.due<t),tod=ot.filter(x=>x.due===t),week=ot.filter(x=>x.due&&x.due>t&&x.due<=wk),rev=ot.filter(x=>x.status==='revision');
@@ -1589,7 +1668,7 @@ function vInicio(){
   const impBox=S.realOwner&&!S.viewAs&&S.loaded.tasks&&S.loaded.clients&&!S.tasks.length&&!S.clients.length?`<section class="panel imp"><b>La base está vacía</b><span class="hint">Si estás mudando la app, subí acá el archivo de mudanza (.json) que te pasó Claude: carga clientes, planes, tareas, videos, finanzas e historial.</span><div><button class="btn pri" data-act="imp-pick">Subir archivo de mudanza</button> <span class="hint" id="imp-st"></span></div></section>`:'';
   return `${impBox}${S.me.uid&&!myTeam()&&S.loaded.team&&S.canWrite!==false?`<section class="panel" style="padding:14px 16px;margin-bottom:16px">${whoAmIBlock()}</section>`:''}<div class="head"><div class="grow"><h1>${DIAS[d.getDay()].replace(/^./,c=>c.toUpperCase())} ${d.getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]}</h1><p>${ot.length} tareas abiertas · ${S.meetings.length} reuniones registradas · ${S.clients.length} clientes</p></div>
   <div class="tools" data-w><button class="btn" data-act="new-task">${I.plus}Tarea</button><button class="btn pri" data-act="new-meeting">${I.plus}Nueva reunión</button></div></div>
-  ${pcPanel()}<div class="kpis">${kpi(over.length,'Vencidas','bad','venc')}${kpi(tod.length,'Vencen hoy','warn','hoy')}${kpi(week.length,'Próximos 7 días','','sem')}${kpi(rev.length,'Esperando revisión','','rev')}</div>
+  ${mxDireccion()}${mxMiDia()}${pcPanel()}<div class="lbl mx-sect">Todo el equipo</div><div class="kpis">${kpi(over.length,'Vencidas','bad','venc')}${kpi(tod.length,'Vencen hoy','warn','hoy')}${kpi(week.length,'Próximos 7 días','','sem')}${kpi(rev.length,'Esperando revisión','','rev')}</div>
   <div class="grid2">
     <div class="stack">
       <section class="panel"><div class="ph"><h3>Requieren atención</h3><span class="hint">Vencidas, próximas 48 h y prioridad alta</span></div>
@@ -1715,7 +1794,7 @@ function vTareas(){
     body=`<div class="board">${STATUS.map(([k,l])=>{const col=sortTasks(ts.filter(x=>(x.status||'pendiente')===k));return `<div class="col" data-drop="${k}"><h4><span class="st st-${k}">${l}</span><span class="mono">${col.length}</span></h4>${col.map(card).join('')||`<div class="hint" style="padding:6px 2px">Sin tareas</div>`}</div>`}).join('')}</div>`;
   }else{
     const list=sortTasks(ts);
-    body=`<section class="panel tlist"><div class="hdr"><span style="flex:1">Tarea</span><span class="cell hide">Cliente</span><span class="cell" style="width:100px">Estado</span><span class="cell" style="width:120px">Vence</span></div><div class="rows">${list.map(x=>{const di=dueInfo(x);return `<div class="row" data-act="open-task" data-id="${x.id}"><span class="pri-m pri-${x.prio||'media'}"></span>${av(x.assignee)}<div class="main"><div class="ttl">${esc(x.title||'Tarea sin título')} ${ptag(x)} ${xt(x)}</div>${x.meetingId&&byId(S.meetings,x.meetingId)?`<div class="sub">De: ${esc(byId(S.meetings,x.meetingId).title||'reunión')}</div>`:''}</div><span class="cell hide">${cchip(x.clientId)||'<span class="hint">Interna</span>'}</span><span class="cell" style="width:100px"><span class="st st-${x.status||'pendiente'}">${STL[x.status||'pendiente']}</span></span><span class="cell" style="width:120px">${di?`<span class="due ${di.cls}">${di.txt}</span>`:'<span class="hint">—</span>'}</span></div>`}).join('')||'<div class="empty">Ninguna tarea coincide con los filtros.</div>'}</div></section>`;
+    body=mxBulkBar(list)+`<section class="panel tlist"><div class="hdr"><span style="flex:1">Tarea</span><span class="cell hide">Cliente</span><span class="cell" style="width:100px">Estado</span><span class="cell" style="width:120px">Vence</span></div><div class="rows">${list.map(x=>{const di=dueInfo(x);return `<div class="row${S.mx.selT[x.id]?' mx-on':''}" data-act="open-task" data-id="${x.id}"><button class="mx-ck${S.mx.selT[x.id]?' on':''}" data-w data-act="mx-sel" data-id="${x.id}" aria-label="Seleccionar" aria-pressed="${!!S.mx.selT[x.id]}">${S.mx.selT[x.id]?I.check:''}</button><span class="pri-m pri-${x.prio||'media'}"></span>${av(x.assignee)}<div class="main"><div class="ttl">${esc(x.title||'Tarea sin título')} ${ptag(x)} ${xt(x)}</div>${x.meetingId&&byId(S.meetings,x.meetingId)?`<div class="sub">De: ${esc(byId(S.meetings,x.meetingId).title||'reunión')}</div>`:''}</div><span class="cell hide">${cchip(x.clientId)||'<span class="hint">Interna</span>'}</span><span class="cell" style="width:100px"><span class="st st-${x.status||'pendiente'}">${STL[x.status||'pendiente']}</span></span><span class="cell" style="width:120px">${di?`<span class="due ${di.cls}">${di.txt}</span>`:'<span class="hint">—</span>'}</span></div>`}).join('')||'<div class="empty">Ninguna tarea coincide con los filtros.</div>'}</div></section>`;
   }
   const od=ts.filter(x=>open(x)&&x.due&&x.due<TODAY()).length;
   return `<div class="head"><div class="grow"><h1>Tareas</h1><p>${ts.filter(open).length} abiertas${od?` · <span style="color:var(--bad)">${od} vencidas</span>`:''}${S.f.due?` · <span class="chip" style="--h:340">${DUEL[S.f.due]}</span>`:''}${S.f.who||S.f.client||S.f.prio||S.f.q||S.f.due?` · <button class="btn ghost" style="padding:2px 6px" data-act="clear-f">Quitar filtros</button>`:''}</p></div>${tools}</div>${body}`;
@@ -2973,9 +3052,9 @@ async function poAct(a,id,el){
 /* ----- Clientes ----- */
 function vClientes(){
   const t=TODAY();
-  return `<div class="head"><div class="grow"><h1>Clientes</h1><p>Cuentas, alcance contratado y responsables. Tocá un cliente para editar su alcance.</p></div><div class="tools" data-w><button class="btn pri" data-act="new-client">${I.plus}Cliente</button></div></div>
+  return `<div class="head"><div class="grow"><h1>Clientes</h1><p>Cuentas, alcance contratado y responsables. Tocá un cliente para ver su ficha completa: contrato, cobros, tareas, pauta y portal.</p></div><div class="tools" data-w><button class="btn pri" data-act="new-client">${I.plus}Cliente</button></div></div>
   ${S.clients.length?`<div class="cards">${S.clients.slice().sort((a,b)=>(b.active!==false)-(a.active!==false)||a.name.localeCompare(b.name)).map(c=>{const ot=S.tasks.filter(x=>x.clientId===c.id&&open(x));const od=ot.filter(x=>x.due&&x.due<t).length;const last=S.meetings.filter(m=>m.clientId===c.id&&m.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
-  return `<button class="panel ccard" data-act="open-client" data-id="${c.id}"><h3><span class="sw" style="--h:${hue(c.id)}"></span>${esc(c.name)}</h3><div class="sub">${esc([c.industry,c.service].filter(Boolean).join(' · '))||'&nbsp;'}</div><div><span class="tag ${c.active!==false?'on':''}">${c.active!==false?'Activo':'En pausa'}</span>${c.contact?` <span class="hint">· ${esc(c.contact)}</span>`:''}</div>${hasScope(c)?`<div class="hint">${PIECES.filter(([k])=>+(c.scope||{})[k]).map(([k,l])=>`${c.scope[k]} ${l.toLowerCase()}`).join(' · ')}</div>`:'<div class="hint">Sin alcance definido</div>'}<div class="stats"><span><b>${ot.length}</b>abiertas</span><span><b class="${od?'bad':''}">${od}</b>vencidas</span>${(()=>{const m=clientMonth(c.id,t.slice(0,7));return `<span><b class="${m.count?'bad':''}">${m.count}</b>extras del mes</span>`})()}</div></button>`}).join('')}</div>`
+  return `<button class="panel ccard" data-act="mx-cli" data-id="${c.id}"><h3><span class="sw" style="--h:${hue(c.id)}"></span>${esc(c.name)}</h3><div class="sub">${esc([c.industry,c.service].filter(Boolean).join(' · '))||'&nbsp;'}</div><div><span class="tag ${c.active!==false?'on':''}">${c.active!==false?'Activo':'En pausa'}</span>${c.contact?` <span class="hint">· ${esc(c.contact)}</span>`:''}</div>${hasScope(c)?`<div class="hint">${PIECES.filter(([k])=>+(c.scope||{})[k]).map(([k,l])=>`${c.scope[k]} ${l.toLowerCase()}`).join(' · ')}</div>`:'<div class="hint">Sin alcance definido</div>'}<div class="stats"><span><b>${ot.length}</b>abiertas</span><span><b class="${od?'bad':''}">${od}</b>vencidas</span>${(()=>{const m=clientMonth(c.id,t.slice(0,7));return `<span><b class="${m.count?'bad':''}">${m.count}</b>extras del mes</span>`})()}</div></button>`}).join('')}</div>`
   :`<div class="panel empty">${loading()?'Cargando…':`<b>Sin clientes cargados</b><button class="btn pri" data-w data-act="new-client">${I.plus}Agregar cliente</button>`}</div>`}`;
 }
 /* ----- Equipo ----- */
@@ -2999,7 +3078,7 @@ function renderDrawer0(){
   const root=document.getElementById('drawer-root');const d=S.drawer;
   if(!d){root.innerHTML='';return}
   if(d.type==='plan'){root.innerHTML=`<div class="scrim" data-act="close-drawer"></div><aside class="drawer" role="dialog" aria-label="Plan mensual"><div class="dh"><span class="lbl">Plan mensual</span><button class="btn ghost" data-act="close-drawer" aria-label="Cerrar">${I.close}</button></div><div class="db">${planForm()}</div></aside>`;return}
-  if(d.type==='notifs'){root.innerHTML=`<div class="scrim" data-act="close-drawer"></div><aside class="drawer" role="dialog" aria-label="Avisos"><div class="dh"><span class="lbl">Avisos</span><button class="btn ghost" data-act="close-drawer" aria-label="Cerrar">${I.close}</button></div><div class="db">${notifPanel()}</div></aside>`;return}
+  if(d.type==='notifs'){root.innerHTML=`<div class="scrim" data-act="close-drawer"></div><aside class="drawer" role="dialog" aria-label="Avisos"><div class="dh"><span class="lbl">Avisos</span><button class="btn ghost" data-act="close-drawer" aria-label="Cerrar">${I.close}</button></div><div class="db">${mxAvisosPanel()}</div></aside>`;return}
   let o,body,label;
   if(d.type==='video'){o=byId(S.videos,d.id);label='Video';body=o&&videoForm(o)}
   if(d.type==='shoot'){o=byId(S.avShoots,d.id);label='Grabación';body=o&&shootForm(o)}
@@ -3090,6 +3169,8 @@ function clientForm(c){
    <div class="f"><label for="c-svc">Servicio contratado</label><input class="in" id="c-svc" data-bind="${b}service" value="${esc(c.service||'')}" placeholder="Ej. Pauta + contenido" ${ro}></div>
    <div class="f"><label for="c-ct">Contacto</label><input class="in" id="c-ct" data-bind="${b}contact" value="${esc(c.contact||'')}" placeholder="Nombre y teléfono" ${ro}></div>
    <div class="f"><label for="c-act">Estado</label>${sel('c-act',b+'active',[['true','Activo'],['false','En pausa']],String(c.active!==false),ro)}</div>
+   <div class="f"><label for="c-cs">Inicio del contrato</label><input type="date" class="in" id="c-cs" data-bind="${b}contractStart" value="${esc(c.contractStart||'')}" ${ro}></div>
+   <div class="f"><label for="c-ce">Fin del contrato</label><input type="date" class="in" id="c-ce" data-bind="${b}contractEnd" value="${esc(c.contractEnd||'')}" ${ro}></div>
    <div class="f" style="grid-column:1/-1"><label for="c-grp">Cuenta agrupada (opcional)</label><input class="in" id="c-grp" data-bind="${b}group" value="${esc(c.group||'')}" placeholder="Ej. Galilea PY + UY + PIBA" ${ro}></div>
   </div>
   <div data-w><button class="btn" data-act="plan-open" data-id="${c.id}" data-m="${pm}">${planTasks(c.id,pm).length?'Plan de este mes generado · ver':'Generar plan de este mes'}</button></div>
@@ -3196,6 +3277,305 @@ document.getElementById('imp-file').addEventListener('change',async e=>{
     toast(`Listo: se cargaron ${n} registros`);loadMembers();
   }catch(err){toast('No se pudo cargar el archivo: '+((err&&err.message)||'formato inválido'),1)}
 });
+/* =====================================================================
+   Mejoras de experiencia (dic 2026): Inicio por rol, tareas vencidas en lote,
+   ficha única por cliente, buscador y botón "+", centro de avisos, tema.
+   ===================================================================== */
+S.mx={selT:{},bulkDate:'',bulkWho:'',q:'',qi:0,search:false,plus:false,cli:null,pz:null,pzAl:null,pzBusy:false,seenOpen:false,avTab:'alertas'};
+// ---- datos de Pauta livianos (cuentas + alertas recientes) para Inicio, avisos y ficha de cliente
+function mxPzLoad(){
+  if(S.mx.pzBusy||S.mx.pz||!window.BO||!BO.pauta||!BO.pauta.resumen)return;
+  if(!['direccion','ejecutiva','pauta'].includes(curRole()))return;
+  S.mx.pzBusy=true;
+  BO.pauta.resumen().then(r=>{S.mx.pz=r.cuentas||[];S.mx.pzAl=r.alertas||[]}).catch(()=>{S.mx.pz=[];S.mx.pzAl=[]}).finally(()=>{S.mx.pzBusy=false;render()});
+}
+const mxPzCuenta=cid=>(S.mx.pz||[]).filter(x=>x.client_id===cid);
+// ---- "vistos" de alertas: se guardan en este dispositivo; si el texto cambia, la alerta vuelve a aparecer
+const mxSeenKey=()=>'bo-seen-'+(meKey()||'yo');
+function mxSeen(){try{return JSON.parse(localStorage.getItem(mxSeenKey())||'{}')}catch(e){return {}}}
+function mxSetSeen(o){try{localStorage.setItem(mxSeenKey(),JSON.stringify(o))}catch(e){}}
+
+/* ---------- Centro de avisos: todas las alertas en un solo lugar ---------- */
+function mxAlerts(){
+  const A=[],t=TODAY(),p=me(),r=curRole(),lead=isLead();
+  if(p){const ws=myWork(p.id);const ov=ws.filter(w=>w.status!=='cliente'&&w.due&&w.due<t).length,hoy=ws.filter(w=>w.status!=='cliente'&&w.due===t).length;
+    if(ov)A.push({id:'mis-venc',l:'bad',g:'Tareas',t:`Tenés ${ov} tarea${ov>1?'s':''} vencida${ov>1?'s':''}`,d:'Reprogramalas o marcalas como hechas en Mis tareas.',go:'mis'});
+    if(hoy)A.push({id:'mis-hoy',l:'warn',g:'Tareas',t:`${hoy} tarea${hoy>1?'s':''} vence${hoy>1?'n':''} hoy`,d:'Están arriba de todo en Mis tareas.',go:'mis'});}
+  if(lead){
+    const ov=S.tasks.filter(x=>open(x)&&x.due&&x.due<t);
+    if(ov.length){const by={};ov.forEach(x=>{const k=x.assignee||'_';by[k]=(by[k]||0)+1});const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${k==='_'?'sin asignar':esc(firstName(byId(S.team,k)||{name:'?'}))} ${n}`).join(', ');
+      A.push({id:'eq-venc',l:'bad',g:'Tareas',t:`El equipo tiene ${ov.length} tareas vencidas`,d:`Más vencidas: ${top}. Podés reprogramarlas todas juntas.`,act:'mx-venc'})}
+    const pc=S.tasks.filter(x=>x.porConfirmar).length;if(pc)A.push({id:'pc',l:'warn',g:'Tareas',t:`${pc} tarea${pc>1?'s':''} de reuniones por confirmar`,d:'Hasta que las confirmes no le llegan a cada responsable.',go:'inicio'});
+    const xc=S.clients.filter(c=>clientMonth(c.id,t.slice(0,7)).count>0);if(xc.length)A.push({id:'alc',l:'warn',g:'Alcance',t:`${xc.length} cliente${xc.length>1?'s':''} con piezas fuera de alcance este mes`,d:xc.slice(0,4).map(c=>esc(c.name)).join(', ')+'. Definí si se cobran o se bonifican.',go:'alcance'});
+    const ce=S.clients.filter(c=>c.active!==false&&c.contractEnd&&ddiff(t,c.contractEnd)<=30);ce.forEach(c=>{const n=ddiff(t,c.contractEnd);A.push({id:'ctr-'+c.id,l:n<0?'bad':'warn',g:'Clientes',t:`Contrato de ${esc(c.name)} ${n<0?'vencido hace '+(-n)+' días':n===0?'vence hoy':'vence en '+n+' días'}`,d:'Buen momento para hablar de la renovación.',cli:c.id})});
+  }
+  if(S.isOwner&&S.fin&&S.fin.length){try{admMemo={};admAlerts(t.slice(0,7)).filter(a=>a.l!=='ok').forEach((a,i)=>A.push({id:'adm-'+norm(a.t).replace(/[^a-z]/g,'').slice(0,24),l:a.l,g:'Administración',t:a.t,d:a.d,go:'admin'}))}catch(e){}}
+  if(S.mx.pzAl&&S.mx.pzAl.length){const cli=Object.fromEntries((S.mx.pz||[]).map(c=>[c.cuenta_id,c.cliente]));S.mx.pzAl.slice(0,8).forEach(a=>A.push({id:'pz-'+a.clave,l:/rechaz|pago|error|bloque/i.test(a.mensaje||a.tipo||'')?'bad':'warn',g:'Pauta',t:esc(a.mensaje||a.tipo||'Alerta de pauta'),d:`${esc(cli[a.cuenta_id]||'Cuenta '+a.cuenta_id)} · ${fts(new Date(a.creado).getTime())}`,go:'pauta'}))}
+  if(r!=='diseno'){const mm=t.slice(0,7);const n=S.clients.filter(c=>avCfg(c).on).reduce((a,c)=>a+avStats(c,mm).xdef,0);if(n&&(lead||r==='audiovisual'))A.push({id:'avx',l:'warn',g:'Audiovisual',t:`${n} video${n>1?'s':''} extra sin definir este mes`,d:'Decidí si se cobran o se bonifican en Audiovisual.',go:'audiovisual'})}
+  const seen=mxSeen();A.forEach(a=>{a.seen=seen[a.id]===a.t});
+  return A.sort((x,y)=>(x.l==='bad'?0:1)-(y.l==='bad'?0:1));
+}
+const mxUnseen=()=>{try{return mxAlerts().filter(a=>!a.seen).length}catch(e){return 0}};
+function mxAlertRow(a,compact){
+  return `<div class="al ${a.l} mx-al${a.seen?' seen':''}"><b>${a.l==='bad'?'!':'i'}</b><div class="main" data-act="mx-al-go" data-id="${esc(a.id)}"><div class="ttl">${a.t}</div>${compact?'':`<div class="hint">${a.g} · ${a.d}</div>`}</div>${a.seen?`<button class="btn ghost" data-act="mx-al-unseen" data-id="${esc(a.id)}" title="Volver a mostrar">Mostrar</button>`:`<button class="btn ghost" data-act="mx-al-seen" data-id="${esc(a.id)}" title="Marcar como vista">Vista ✓</button>`}</div>`;
+}
+function mxAvisosPanel(){
+  mxPzLoad();
+  const A=mxAlerts(),un=A.filter(a=>!a.seen),sn=A.filter(a=>a.seen);const tab=S.mx.avTab||'alertas';
+  const p=me();const nu=p?myNotifs().filter(n=>!n.read).length:0;
+  const tabs=`<div class="seg mx-tabs"><button class="${tab==='alertas'?'on':''}" data-act="mx-avtab" data-id="alertas">Alertas${un.length?` (${un.length})`:''}</button><button class="${tab==='avisos'?'on':''}" data-act="mx-avtab" data-id="avisos">Avisos del equipo${nu?` (${nu})`:''}</button></div>`;
+  if(tab==='avisos')return tabs+notifPanel();
+  return `${tabs}<p class="hint">Todo lo que necesita atención, junto: tareas, alcance, administración, pauta y audiovisual. Tocá una alerta para ir al lugar; "Vista" la oculta hasta que cambie.</p>
+   ${un.length?`<div class="als mx-als">${un.map(a=>mxAlertRow(a)).join('')}</div>${un.length>1?`<div><button class="btn ghost" data-act="mx-al-allseen">Marcar todas como vistas</button></div>`:''}`:`<div class="empty" style="padding:24px"><b>Todo en orden</b>No hay alertas nuevas.</div>`}
+   ${sn.length?`<div class="secrow"><button class="btn ghost" data-act="mx-seen-toggle">${S.mx.seenOpen?'Ocultar':'Ver'} las ${sn.length} vistas</button></div>${S.mx.seenOpen?`<div class="als mx-als">${sn.map(a=>mxAlertRow(a)).join('')}</div>`:''}`:''}`;
+}
+
+/* ---------- Inicio por rol ---------- */
+function mxMyMeetings(pid){
+  const t=TODAY();return S.meetings.filter(m=>m.date&&m.date>=t&&(m.attendees||[]).includes(pid)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+}
+function mxMiDia(full){
+  const p=me();if(!p)return '';
+  const t=TODAY(),wk=addDays(t,7);const ws=myWork(p.id).filter(w=>w.status!=='cliente');
+  const ov=ws.filter(w=>w.due&&w.due<t),hoy=ws.filter(w=>w.due===t),sem=ws.filter(w=>w.due>t&&w.due<=wk);
+  const ms=mxMyMeetings(p.id);const mh=ms.filter(m=>m.date===t);
+  const kp=(n,txt,cls)=>`<button class="panel kpi ${n?cls:''}" data-act="go" data-v="mis"><span class="n">${n}</span><span class="t">${txt}</span></button>`;
+  const lst=(full?ov.concat(hoy,sem):ov.concat(hoy)).sort((a,b)=>(a.due||'').localeCompare(b.due||'')).slice(0,full?10:5);
+  return `<section class="panel mx-dia"><div class="ph"><h3>Tu día, ${esc(firstName(p))}</h3><button class="btn ghost" data-act="go" data-v="mis">Mis tareas →</button></div>
+   <div class="kpis mx-dk">${kp(ov.length,'Vencidas','bad')}${kp(hoy.length,'Para hoy','warn')}${kp(sem.length,'Esta semana','')}<button class="panel kpi" data-act="go" data-v="reuniones"><span class="n">${mh.length}</span><span class="t">Reuniones hoy</span></button></div>
+   ${lst.length?`<div class="mrows">${lst.map(misRow).join('')}</div>`:`<div class="empty" style="padding:14px"><b>Nada vencido ni para hoy</b>Buen momento para adelantar lo de la semana.</div>`}
+   ${ms.length?`<div class="rows mx-meet">${ms.slice(0,full?4:2).map(m=>`<div class="row" data-act="open-meeting" data-id="${m.id}"><span class="due mono" style="width:78px">${m.date===t?'Hoy':fdate(m.date)}${m.time?'<br>'+esc(m.time):''}</span><div class="main"><div class="ttl">${esc(m.title||'Reunión')}</div><div class="sub">${m.clientId&&byId(S.clients,m.clientId)?esc(byId(S.clients,m.clientId).name):'Interna'}</div></div></div>`).join('')}</div>`:''}
+  </section>`;
+}
+function mxRiskClients(){
+  const t=TODAY(),m=t.slice(0,7);const out=[];
+  S.clients.filter(c=>c.active!==false).forEach(c=>{
+    const why=[];let sc=0;
+    const od=S.tasks.filter(x=>x.clientId===c.id&&open(x)&&x.due&&x.due<t).length;if(od>=3){why.push(`${od} tareas vencidas`);sc+=od}
+    const x=clientMonth(c.id,m);if(x.count){why.push(`${x.count} pieza${x.count>1?'s':''} fuera de alcance`);sc+=2}
+    if(S.isOwner&&S.fin&&S.fin.length){const late=[1,2,3].reduce((a,k)=>a+admSum(shiftM(m,-k)).inc.filter(l=>l.clientId===c.id&&l.status!=='cobrado').reduce((s,l)=>s+l.amount,0),0);if(late){why.push(`${gs(late)} sin cobrar`);sc+=5}}
+    if(c.contractEnd){const n=ddiff(t,c.contractEnd);if(n<=30){why.push(n<0?'contrato vencido':`contrato vence en ${n} días`);sc+=4}}
+    const last=S.meetings.filter(mm=>mm.clientId===c.id&&mm.date&&mm.date<=t).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if(S.meetings.length&&(!last||ddiff(last.date,t)>45)){why.push(last?`sin reunión hace ${ddiff(last.date,t)} días`:'sin reuniones registradas');sc+=1}
+    const al=(S.mx.pzAl||[]).filter(a=>mxPzCuenta(c.id).some(k=>k.cuenta_id===a.cuenta_id)).length;if(al){why.push(`${al} alerta${al>1?'s':''} de pauta`);sc+=3}
+    if(why.length)out.push({c,why,sc});
+  });
+  return out.sort((a,b)=>b.sc-a.sc);
+}
+function mxDireccion(){
+  if(!S.isOwner)return '';
+  mxPzLoad();
+  const m=TODAY().slice(0,7);admMemo={};const cfg=finCfg();const r=admSum(m);const meta=+cfg.meta||30;
+  const caja=cfg.saldoDesde?cajaSaldo():null;const porCob=r.I-r.Ic;const porPag=r.E-r.Ep;
+  const tile=(lbl,val,sub,cls,act)=>`<button class="panel kpi mx-fin ${cls||''}" ${act}><span class="t">${lbl}</span><span class="n money">${val}</span><span class="hint">${sub}</span></button>`;
+  const al=mxAlerts().filter(a=>!a.seen&&a.g!=='Tareas').slice(0,4);
+  const rk=mxRiskClients().slice(0,5);
+  return `<section class="mx-dir"><div class="kpis">
+    ${tile('Caja hoy',caja==null?'—':gs(caja),caja==null?'Cargá el saldo inicial en Administración':'Saldo inicial + cobrado − pagado',caja!=null&&caja<0?'bad':'','data-act="mx-adm" data-id="res"')}
+    ${tile('Margen de '+MESL[+m.slice(5)-1].toLowerCase(),r.I?pct(r.mg):'—',`Meta ${meta}% · ganancia ${gs(r.R)}`,r.I&&r.mg<meta?'bad':'','data-act="mx-adm" data-id="res"')}
+    ${tile('Por cobrar este mes',gs(porCob),`de ${gs(r.I)} facturables`,porCob>0?'warn':'','data-act="mx-adm" data-id="cob"')}
+    ${tile('Por pagar este mes',gs(porPag),`de ${gs(r.E)} en gastos`,'','data-act="mx-adm" data-id="pag"')}
+   </div>
+   <div class="grid2" style="margin-bottom:16px">
+    <section class="panel"><div class="ph"><h3>Alertas</h3><button class="btn ghost" data-act="bell">Ver todas →</button></div>${al.length?`<div class="als">${al.map(a=>mxAlertRow(a,true)).join('')}</div>`:'<div class="empty" style="padding:16px">Sin alertas de plata, pauta o alcance.</div>'}</section>
+    <section class="panel"><div class="ph"><h3>Clientes en riesgo</h3><span class="hint">Tareas vencidas, cobros, contrato, pauta</span></div><div class="rows">${rk.length?rk.map(x=>`<div class="row" data-act="mx-cli" data-id="${x.c.id}"><span class="chip" style="--h:${hue(x.c.id)}">${esc(x.c.name)}</span><div class="main"><div class="sub" style="white-space:normal">${x.why.join(' · ')}</div></div><span class="btn ghost">Ficha →</span></div>`).join(''):'<div class="empty" style="padding:16px">Ningún cliente en riesgo.</div>'}</div></section>
+   </div></section>`;
+}
+function vInicioPersonal(){
+  const d=new Date();const p=me();
+  const un=p?myNotifs().filter(n=>!n.read).slice(0,4):[];
+  const al=mxAlerts().filter(a=>!a.seen&&!/^mis-/.test(a.id)).slice(0,3);
+  return `${S.me.uid&&!myTeam()&&S.loaded.team&&!S.viewAs?`<section class="panel" style="padding:14px 16px;margin-bottom:16px">${whoAmIBlock()}</section>`:''}<div class="head"><div class="grow"><h1>Hola${p?', '+esc(firstName(p)):''}</h1><p>${DIAS[d.getDay()].replace(/^./,c=>c.toUpperCase())} ${d.getDate()} de ${MESL[d.getMonth()].toLowerCase()}</p></div><div class="tools" data-w><button class="btn pri" data-act="new-task">${I.plus}Tarea</button></div></div>
+   ${mxMiDia(true)}
+   ${un.length||al.length?`<section class="panel" style="margin-top:16px"><div class="ph"><h3>Avisos</h3><button class="btn ghost" data-act="bell">Ver todos →</button></div>${al.length?`<div class="als">${al.map(a=>mxAlertRow(a,true)).join('')}</div>`:''}<div class="nlist" style="padding:0 8px 8px">${un.map(n=>`<button class="nrow un" data-act="notif-open" data-id="${n.id}"><span class="ndot"></span><span class="main"><span class="ttl">${esc(notifText(n))}</span><span class="sub">${fts(n.at)}</span></span></button>`).join('')}</div></section>`:''}`;
+}
+
+/* ---------- Tareas vencidas: selección y acciones en lote ---------- */
+const mxSelIds=()=>Object.keys(S.mx.selT).filter(id=>S.mx.selT[id]&&byId(S.tasks,id));
+function mxNextMonday(){const d=pd(TODAY());const n=(8-d.getDay())%7||7;d.setDate(d.getDate()+n);return iso(d)}
+function mxBulkBar(list){
+  const sel=mxSelIds();const t=TODAY();const ov=list.filter(x=>open(x)&&x.due&&x.due<t);
+  const un=S.mx.undo&&!sel.length?`<div class="mx-bulk soft ok" data-w><span>Listo: ${S.mx.undo.n} tarea${S.mx.undo.n>1?'s':''} ${S.mx.undo.kind==='due'?'reprogramada':S.mx.undo.kind==='who'?'reasignada':'cerrada'}${S.mx.undo.n>1?'s':''}.</span><button class="btn" data-act="mx-undo">Deshacer</button><button class="btn ghost" data-act="mx-undo-x">Ocultar</button></div>`:'';
+  if(un)return un;
+  if(!sel.length)return ov.length?`<div class="mx-bulk soft"><span><b>${ov.length}</b> vencida${ov.length>1?'s':''} en esta lista</span><button class="btn" data-w data-act="mx-selvenc">Seleccionar las vencidas</button><span class="hint">para reprogramarlas, reasignarlas o cerrarlas de una vez</span></div>`:'';
+  return `<div class="mx-bulk" data-w><b>${sel.length} seleccionada${sel.length>1?'s':''}</b>
+   <span class="mx-bg"><span class="hint">Mover a</span><button class="btn" data-act="mx-bulk-due" data-id="${t}">Hoy</button><button class="btn" data-act="mx-bulk-due" data-id="${addDays(t,1)}">Mañana</button><button class="btn" data-act="mx-bulk-due" data-id="${mxNextMonday()}">Próximo lunes</button><input type="date" class="in" id="mx-bdate" value="${esc(S.mx.bulkDate)}" style="width:auto" aria-label="Otra fecha"><button class="btn" data-act="mx-bulk-due" data-id="_pick">Mover</button></span>
+   <span class="mx-bg"><select class="in" id="mx-bwho" style="width:auto" aria-label="Reasignar a"><option value="">Reasignar a…</option>${S.team.filter(p=>p.name).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn" data-act="mx-bulk-who">Reasignar</button></span>
+   <button class="btn pri" data-act="mx-bulk-done">${I.check}Marcar hechas</button><button class="btn ghost" data-act="mx-bulk-clear">Cancelar</button></div>`;
+}
+function mxBulk(kind,val){
+  const ids=mxSelIds();if(!ids.length)return;
+  S.mx.undo={kind,n:ids.length,prev:ids.map(id=>{const x=byId(S.tasks,id)||{};return {id,due:x.due||'',assignee:x.assignee||'',status:x.status||'pendiente',items:x.items?JSON.parse(JSON.stringify(x.items)):null}})};
+  ids.forEach(id=>{const x=byId(S.tasks,id);if(!x)return;
+    if(kind==='due'){patch('tasks',id,{due:val});if(isPlan(x)){const its=(x.items||[]).map(i=>i.status!=='hecha'&&i.due&&i.due<val?Object.assign({},i,{due:val}):i);patch('tasks',id,{items:its})}}
+    if(kind==='who')patch('tasks',id,{assignee:val});
+    if(kind==='done')setStatus(id,'hecha');});
+  S.mx.selT={};render();
+  toast(kind==='due'?`${ids.length} tarea${ids.length>1?'s':''} movida${ids.length>1?'s':''} al ${fdate(val)}`:kind==='who'?`${ids.length} tarea${ids.length>1?'s':''} reasignada${ids.length>1?'s':''} a ${esc((byId(S.team,val)||{}).name||'')}`:`${ids.length} tarea${ids.length>1?'s':''} marcada${ids.length>1?'s':''} como hecha${ids.length>1?'s':''}`);
+}
+
+/* ---------- Ficha única por cliente ---------- */
+function vFicha(c){
+  mxPzLoad();
+  const t=TODAY(),m=t.slice(0,7);const own=S.isOwner;
+  const ot=sortTasks(S.tasks.filter(x=>x.clientId===c.id&&open(x)));const od=ot.filter(x=>x.due&&x.due<t);
+  const sc=c.scope||{};const bk=scope().cp[c.id+'|'+m]||{};const xm=clientMonth(c.id,m);
+  const caps=PIECES.filter(([k])=>+sc[k]||(bk[k]&&bk[k].used));
+  const ms=S.meetings.filter(x=>x.clientId===c.id&&x.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const next=ms.filter(x=>x.date>=t).reverse().slice(0,2),past=ms.filter(x=>x.date<t).slice(0,3);
+  const vids=S.videos.filter(v=>v.clientId===c.id&&!['descartado'].includes(v.status)&&(v.mesAlcance||'')>=shiftM(m,-1));
+  const camps=S.campanas.filter(x=>x.clientId===c.id);const evs=S.eventos.filter(e=>e.clientId===c.id);
+  const ppts=own?FD('ppt_').filter(p=>p.clientId===c.id).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,4):[];
+  const pz=mxPzCuenta(c.id);const acc=(S.po&&S.po.state==='ok'?S.po.accesos:[]).filter(a=>a.client_id===c.id);
+  if(own&&S.po&&S.po.state==='idle'&&typeof poLoad==='function'){S.po.state='loading';poLoad().then(()=>{if(S.view==='clientes')render()})}
+  const inc=own&&S.fin&&S.fin.length?(admMemo={},[0,1,2].flatMap(k=>{const pm=shiftM(m,-k);return admSum(pm).inc.filter(l=>l.clientId===c.id).map(l=>Object.assign({},l,{month:pm}))})):[];
+  const f=finOf(c.id);const pc=inc.filter(l=>l.status!=='cobrado').reduce((a,l)=>a+l.amount,0);
+  const ctr=c.contractEnd?ddiff(t,c.contractEnd):null;
+  const sec=(ttl,body,extra)=>`<section class="panel"><div class="ph"><h3>${ttl}</h3>${extra||''}</div>${body}</section>`;
+  const kp=(n,txt,cls,act)=>`<button class="panel kpi ${cls||''}" ${act||''}><span class="n">${n}</span><span class="t">${txt}</span></button>`;
+  const asg=c.assign||{};const eq=[['ejecutiva','Ejecutiva/o'],['pauta','Pauta'],['post','Diseño'],['reel','Reels']].filter(([k])=>asg[k]&&byId(S.team,asg[k]));
+  return `<div class="head"><div class="grow"><button class="btn ghost" data-act="mx-cli" data-id="" style="margin:-6px 0 6px -10px">← Clientes</button><h1><span class="sw mx-sw" style="--h:${hue(c.id)}"></span>${esc(c.name||'Cliente')}</h1><p>${esc([c.industry,c.service].filter(Boolean).join(' · '))||'Sin rubro cargado'} · <span class="tag ${c.active!==false?'on':''}">${c.active!==false?'Activo':'En pausa'}</span>${c.contact?' · '+esc(c.contact):''}</p></div>
+   <div class="tools"><button class="btn" data-act="open-client" data-id="${c.id}">Editar datos</button><button class="btn pri" data-w data-act="mx-newtask-cli" data-id="${c.id}">${I.plus}Tarea</button></div></div>
+   <div class="kpis">${kp(ot.length,'Tareas abiertas','','data-act="mx-tasks-cli" data-id="'+c.id+'"')}${kp(od.length,'Vencidas',od.length?'bad':'','data-act="mx-tasks-cli" data-id="'+c.id+'" data-k="venc"')}${kp(xm.count,'Piezas fuera de alcance',xm.count?'warn':'','data-act="go" data-v="alcance"')}${own?kp(`<span class="money" style="font-size:22px">${gs(pc)}</span>`,'Por cobrar (3 meses)',pc?'warn':'','data-act="mx-adm" data-id="cob"'):kp(next.length?fdate(next[next.length-1].date):'—','Próxima reunión','','data-act="go" data-v="reuniones"')}</div>
+   <div class="grid2 mx-ficha"><div class="stack">
+    ${sec('Contrato y alcance',`<div class="mx-dl">
+      <div><span class="lbl">Servicio</span><b>${esc(c.service||'—')}</b></div>
+      <div><span class="lbl">Contrato</span><b>${c.contractStart?fdate(c.contractStart):'—'} → ${c.contractEnd?fdate(c.contractEnd):'sin fecha de fin'}</b>${ctr!=null&&ctr<=30?`<span class="due ${ctr<0?'bad':'warn'}">${ctr<0?'Vencido':ctr===0?'Vence hoy':'Vence en '+ctr+' días'}</span>`:''}</div>
+      ${own?`<div><span class="lbl">Fee mensual</span><b class="money">${+f.fee?gs(f.fee):'—'}</b></div>`:''}
+      <div><span class="lbl">Correcciones por pieza</span><b>${c.corr==null||c.corr===''?'A definir':c.corr+' ronda'+(+c.corr===1?'':'s')}</b></div>
+     </div>${caps.length?`<div class="mx-scope">${caps.map(([k,l])=>{const u=bk[k]?bk[k].used:0,cap=+sc[k]||0;return `<div><span class="hint">${l}</span>${meter(u,cap)}</div>`}).join('')}</div>`:`<p class="hint" style="padding:0 16px 14px">Sin alcance mensual cargado. Cargalo con "Editar datos".</p>`}`,`<span class="hint">${MESL[+m.slice(5)-1]}</span>`)}
+    ${sec(`Tareas abiertas <span class="mono muted" style="font-size:13px;font-weight:500">${ot.length}</span>`,`<div class="rows">${ot.slice(0,8).map(taskRow).join('')||'<div class="empty" style="padding:16px">Sin tareas abiertas.</div>'}</div>`,ot.length>8?`<button class="btn ghost" data-act="mx-tasks-cli" data-id="${c.id}">Ver las ${ot.length} →</button>`:'')}
+    ${own?sec('Cobros',`<div class="rows">${inc.length?inc.map(l=>`<div class="row" data-act="adm-goto" data-m="${l.month}"><div class="main"><div class="ttl">${esc(l.concept)}</div><div class="sub">${fmonth(l.month)} · ${esc(l.kind)}</div></div><span class="money">${gs(l.amount)}</span><span class="st ${l.status==='cobrado'?'st-hecha':l.status==='facturado'?'st-en_curso':'st-pendiente'}">${COBL[l.status]||l.status}</span></div>`).join(''):'<div class="empty" style="padding:16px">Sin cobros en los últimos 3 meses.</div>'}</div>`,'<span class="lock">Solo dirección</span>'):''}
+    ${sec('Reuniones',`<div class="rows">${next.concat(past).map(x=>`<div class="row" data-act="open-meeting" data-id="${x.id}"><span class="due mono" style="width:78px">${x.date===t?'Hoy':fdate(x.date)}</span><div class="main"><div class="ttl">${esc(x.title||'Reunión')}</div><div class="sub">${x.date>=t?'Próxima':S.tasks.some(k=>k.meetingId===x.id)?S.tasks.filter(k=>k.meetingId===x.id).length+' tareas':'Sin tareas'}</div></div></div>`).join('')||'<div class="empty" style="padding:16px">Sin reuniones registradas.</div>'}</div>`)}
+   </div><div class="stack">
+    ${sec('Pauta',pz.length?`<div class="rows">${pz.map(k=>`<div class="row" data-act="mx-pz" data-id="${esc(k.cuenta_id)}"><div class="main"><div class="ttl">${esc(PZ_RED[k.red]||k.red||'Meta Ads')} · ${esc(k.cuenta_id)}</div><div class="sub">${k.activo===false?'Pausada':'Activa'} · ${esc(PZ_OBJ[k.objetivo]||k.objetivo||'')} · actualizada ${pzAgo(k.ultimo_sync)}</div></div>${(S.mx.pzAl||[]).some(a=>a.cuenta_id===k.cuenta_id)?'<span class="xtag">Con alertas</span>':''}<span class="btn ghost">Ver informe →</span></div>`).join('')}</div>`:`<div class="empty" style="padding:16px">${S.mx.pz?'Sin cuenta publicitaria conectada.':['direccion','ejecutiva','pauta'].includes(curRole())?'Cargando…':'Lo ve el equipo de pauta.'}</div>`)}
+    ${own?sec('Portal del cliente',acc.length?`<div class="rows">${acc.map(a=>`<div class="row" data-act="go" data-v="portal"><div class="main"><div class="ttl">${esc(a.nombre||a.email)}</div><div class="sub">${esc(a.email||'')} · ${a.ultimo_ingreso?'entró '+fts(new Date(a.ultimo_ingreso).getTime()):'todavía no entró'}</div></div><span class="tag ${a.activo?'on':''}">${a.activo?'Activo':'Pausado'}</span></div>`).join('')}</div>`:`<div class="empty" style="padding:16px">${S.po&&S.po.state==='loading'?'Cargando…':`Sin acceso al portal.<button class="btn" data-act="go" data-v="portal">Crear acceso</button>`}</div>`):''}
+    ${vids.length?sec('Audiovisual',`<div class="rows">${vids.slice(0,6).map(v=>`<div class="row" data-act="open-video" data-id="${v.id}"><div class="main"><div class="ttl">${esc(v.title||'Video')}</div><div class="sub">Alcance de ${v.mesAlcance?fmonth(v.mesAlcance).toLowerCase():'—'}</div></div>${avst(v.status)}</div>`).join('')}</div>`):''}
+    ${camps.length||evs.length?sec('Influencers y eventos',`<div class="rows">${camps.map(x=>`<div class="row" data-act="mx-camp" data-id="${x.id}"><div class="main"><div class="ttl">${esc(x.name||'Campaña')}</div><div class="sub">Influencers · ${S.contrataciones.filter(k=>k.campaignId===x.id).length} contratados</div></div></div>`).join('')}${evs.map(e=>`<div class="row" data-act="open-event" data-id="${e.id}"><div class="main"><div class="ttl">${esc(e.name||'Evento')}</div><div class="sub">Evento · ${e.date?fdate(e.date):'sin fecha'} · ${esc(EVL[e.status]||e.status||'')}</div></div></div>`).join('')}</div>`):''}
+    ${ppts.length?sec('Presupuestos',`<div class="rows">${ppts.map(p=>`<div class="row" data-act="mx-ppt" data-id="${p.id}"><div class="main"><div class="ttl">Nº ${String(p.num||'').padStart(3,'0')} · ${esc(p.titulo||'Presupuesto')}</div><div class="sub">${p.fecha?fdate(p.fecha):''}</div></div><span class="tag">${esc((PPT_EST.find(e=>e[0]===p.estado)||[,p.estado||''])[1])}</span></div>`).join('')}</div>`):''}
+    ${eq.length?sec('Equipo de la cuenta',`<div class="rows">${eq.map(([k,l])=>{const p=byId(S.team,asg[k]);return `<div class="row" data-act="open-person" data-id="${p.id}">${av(p.id)}<div class="main"><div class="ttl">${esc(p.name)}</div><div class="sub">${l}</div></div></div>`}).join('')}</div>`):''}
+    ${c.notes||(c.links||[]).length?sec('Notas y links',`<div style="padding:0 16px 14px">${c.notes?`<p style="white-space:pre-wrap;margin:0 0 10px">${esc(c.notes)}</p>`:''}${(c.links||[]).map(l=>`<a class="btn ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${I.link}${esc(l.label||l.url)}</a>`).join(' ')}</div>`):''}
+   </div></div>`;
+}
+
+/* ---------- Buscador (Ctrl+K) y botón "+" ---------- */
+function mxSearchResults(q){
+  const n=norm(q).trim();if(!n)return [];const has=s=>norm(s).includes(n);const R=[];const al=allowedViews();
+  VIEWS.filter(v=>al.includes(v[0])&&has(v[1])).forEach(v=>R.push({k:'Sección',t:v[1],s:'Ir a la sección',act:'go',id:v[0]}));
+  if(al.includes('clientes'))S.clients.filter(c=>has(c.name)||has(c.industry)||has(c.contact)).slice(0,6).forEach(c=>R.push({k:'Cliente',t:c.name,s:[c.industry,c.service].filter(Boolean).join(' · '),act:'mx-cli',id:c.id}));
+  S.tasks.filter(x=>has(x.title)||has(x.desc)).sort((a,b)=>open(b)-open(a)).slice(0,8).forEach(x=>R.push({k:'Tarea',t:x.title||'Tarea sin título',s:[(byId(S.clients,x.clientId)||{}).name,STL[x.status||'pendiente'],x.due?fdate(x.due):''].filter(Boolean).join(' · '),act:'open-task',id:x.id}));
+  if(al.includes('reuniones'))S.meetings.filter(m=>has(m.title)).slice(0,5).forEach(m=>R.push({k:'Reunión',t:m.title||'Reunión',s:m.date?fdate(m.date):'',act:'open-meeting',id:m.id}));
+  if(al.includes('audiovisual'))S.videos.filter(v=>has(v.title)).slice(0,5).forEach(v=>R.push({k:'Video',t:v.title||'Video',s:(byId(S.clients,v.clientId)||{}).name||'',act:'open-video',id:v.id}));
+  if(al.includes('eventos'))S.eventos.filter(e=>has(e.name)).slice(0,4).forEach(e=>R.push({k:'Evento',t:e.name||'Evento',s:e.date?fdate(e.date):'',act:'open-event',id:e.id}));
+  if(al.includes('influencers'))S.influencers.filter(i=>has(i.name)||has(i.ig)).slice(0,4).forEach(i=>{const ct=S.contrataciones.find(k=>k.influencerId===i.id);if(ct)R.push({k:'Influencer',t:i.name||i.ig,s:i.ig||'',act:'open-ct',id:ct.id})});
+  S.team.filter(p=>p.name&&has(p.name)).slice(0,4).forEach(p=>R.push({k:'Persona',t:p.name,s:ROLL[rolOf(p)]||'',act:'open-person',id:p.id}));
+  if(S.isOwner){const m=TODAY().slice(0,7);admMemo={};[0,1,2].forEach(k=>{const pm=shiftM(m,-k);const s=admSum(pm);s.inc.concat(s.exp).filter(l=>has(l.concept)||has((byId(S.clients,l.clientId)||{}).name)).slice(0,4).forEach(l=>R.push({k:s.inc.includes(l)?'Cobro':'Pago',t:l.concept,s:[(byId(S.clients,l.clientId)||{}).name,fmonth(pm),gs(l.amount)].filter(Boolean).join(' · '),act:'adm-goto',m:pm,tab:s.inc.includes(l)?'cob':'pag'}))});
+    FD('ppt_').filter(p=>has(p.titulo)||has(pptCli(p))).slice(0,4).forEach(p=>R.push({k:'Presupuesto',t:`Nº ${String(p.num||'').padStart(3,'0')} ${p.titulo||''}`,s:pptCli(p),act:'mx-ppt',id:p.id}))}
+  return R.slice(0,30);
+}
+function mxOverlay(){
+  const root=document.getElementById('mx-root');if(!root)return;
+  if(S.mx.search){
+    const R=mxSearchResults(S.mx.q);S.mx.res=R;const qi=Math.min(S.mx.qi,Math.max(0,R.length-1));
+    const had=document.getElementById('mx-q');
+    const list=`${S.mx.q.trim()?R.length?R.map((r,i)=>`<button class="mx-r ${i===qi?'on':''}" data-act="mx-res" data-id="${i}"><span class="mx-k">${r.k}</span><span class="main"><span class="ttl">${esc(r.t)}</span>${r.s?`<span class="sub">${esc(r.s)}</span>`:''}</span></button>`).join(''):`<div class="empty" style="padding:22px">Nada encontrado con "${esc(S.mx.q)}".</div>`:`<div class="hint" style="padding:14px 16px">Buscá clientes, tareas, reuniones, videos, eventos, personas${S.isOwner?', cobros, pagos y presupuestos':''}. Usá ↑ ↓ y Enter.</div>`}`;
+    if(had&&root.querySelector('.mx-list')){root.querySelector('.mx-list').innerHTML=list;return}
+    root.innerHTML=`<div class="scrim" data-act="mx-close"></div><div class="mx-pal" role="dialog" aria-label="Buscar"><div class="mx-qrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mx-q" class="in" placeholder="Buscar en Base…" autocomplete="off" value="${esc(S.mx.q)}"><button class="btn ghost" data-act="mx-close" aria-label="Cerrar">Esc</button></div><div class="mx-list">${list}</div></div>`;
+    setTimeout(()=>{const i=document.getElementById('mx-q');if(i&&document.activeElement!==i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},10);return;
+  }
+  if(S.mx.plus){
+    const al=allowedViews(),r=curRole();const it=[];
+    it.push(['new-task','Tarea','task']);
+    if(al.includes('reuniones'))it.push(['new-meeting','Reunión','meet']);
+    if(al.includes('audiovisual')&&['direccion','ejecutiva','content','audiovisual'].includes(r))it.push(['mx-new-video','Video','video']);
+    if(isLead()&&al.includes('clientes'))it.push(['new-client','Cliente','client']);
+    if(isLead()&&al.includes('eventos'))it.push(['new-event','Evento','event']);
+    if(S.isOwner){it.push(['mx-new-cob','Cobro o ingreso','cash']);it.push(['mx-new-pag','Pago o gasto','cash']);it.push(['mx-new-ppt','Presupuesto','note'])}
+    root.innerHTML=`<div class="scrim clear" data-act="mx-close"></div><div class="mx-plus" role="menu" aria-label="Cargar algo nuevo"><span class="lbl" style="padding:4px 10px 6px">Cargar…</span>${it.map(([a,l,ic])=>`<button role="menuitem" data-act="${a}" data-mx="1">${I[ic]||I.plus}${l}</button>`).join('')}</div>`;return;
+  }
+  root.innerHTML='';
+}
+function mxOpenSearch(){S.mx.search=true;S.mx.plus=false;S.mx.qi=0;mxOverlay()}
+function mxClose(){S.mx.search=false;S.mx.plus=false;S.mx.q='';const r=document.getElementById('mx-root');if(r)r.innerHTML=''}
+function mxGoRes(r){
+  if(!r)return;mxClose();
+  if(r.act==='go')return go(r.id);
+  if(r.act==='mx-cli'){S.mx.cli=r.id;S.drawer=null;return go('clientes')}
+  if(r.act==='adm-goto'){S.admMonth=r.m;S.admTab=r.tab;return go('admin')}
+  if(r.act==='mx-ppt'){S.admTab='ppto';S.ppOpen=r.id;go('admin');setTimeout(()=>{const e=document.getElementById('ppt-ed');e&&e.scrollIntoView({behavior:'smooth'})},80);return}
+  const b=document.createElement('button');b.dataset.act=r.act;b.dataset.id=r.id;b.hidden=true;document.body.appendChild(b);b.click();b.remove();
+}
+/* ---------- Tema claro / oscuro ---------- */
+function mxTheme(v){if(v)document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('bo-theme',v||'')}catch(e){}}
+try{const th=localStorage.getItem('bo-theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
+function mxThemeBtn(){const v=document.documentElement.getAttribute('data-theme')||'';const nx=v===''?'dark':v==='dark'?'light':'';return `<button class="out mx-th" data-act="mx-theme" data-id="${nx}" title="Cambiar tema">${v==='dark'?'Oscuro':v==='light'?'Claro':'Automático'}</button>`}
+
+/* ---------- Acciones ---------- */
+function mxAct(a,el,e){
+  const id=el.dataset.id;
+  if(el.dataset.mx)mxClose();
+  switch(a){
+    case 'mx-search':mxOpenSearch();return true;
+    case 'mx-plus':S.mx.plus=!S.mx.plus;S.mx.search=false;mxOverlay();return true;
+    case 'mx-close':mxClose();return true;
+    case 'mx-res':mxGoRes((S.mx.res||[])[+id]);return true;
+    case 'mx-theme':mxTheme(id);renderNav();return true;
+    case 'mx-avtab':S.mx.avTab=id;render();return true;
+    case 'mx-al-seen':{const a2=mxAlerts().find(x=>x.id===id);if(a2){const s=mxSeen();s[id]=a2.t;mxSetSeen(s)}render();return true}
+    case 'mx-al-unseen':{const s=mxSeen();delete s[id];mxSetSeen(s);render();return true}
+    case 'mx-al-allseen':{const s=mxSeen();mxAlerts().forEach(x=>s[x.id]=x.t);mxSetSeen(s);render();toast('Alertas marcadas como vistas');return true}
+    case 'mx-seen-toggle':S.mx.seenOpen=!S.mx.seenOpen;render();return true;
+    case 'mx-al-go':{const a2=mxAlerts().find(x=>x.id===id);if(!a2)return true;S.drawer=null;
+      if(a2.act==='mx-venc'){S.f.who='';S.f.client='';S.f.prio='';S.f.q='';S.f.due='venc';S.f.mode='lista';saveF();go('tareas');return true}
+      if(a2.cli){S.mx.cli=a2.cli;go('clientes');return true}
+      if(a2.go==='admin'){S.admTab='res';S.admMonth=TODAY().slice(0,7)}
+      go(a2.go||'inicio');return true}
+    case 'mx-adm':S.admTab=id||'res';S.admMonth=TODAY().slice(0,7);go('admin');return true;
+    case 'mx-cli':S.mx.cli=id||null;S.drawer=null;if(S.view!=='clientes')go('clientes');else{render();window.scrollTo(0,0)}return true;
+    case 'mx-tasks-cli':S.f.client=id;S.f.who='';S.f.prio='';S.f.q='';S.f.due=el.dataset.k||'';S.f.mode='lista';saveF();go('tareas');return true;
+    case 'mx-newtask-cli':newTask({clientId:id});return true;
+    case 'mx-pz':S.pz.det=id;S.pz.inf=null;S.pz.fEdit=false;S.pz.fd=null;go('pauta');if(typeof pzInforme==='function')pzInforme();return true;
+    case 'mx-camp':S.camp=id;S.infMonth=null;go('influencers');return true;
+    case 'mx-ppt':S.admTab='ppto';S.ppOpen=id;go('admin');setTimeout(()=>{const x=document.getElementById('ppt-ed');x&&x.scrollIntoView({behavior:'smooth'})},80);return true;
+    case 'mx-new-video':go('audiovisual');newVideo('', '');return true;
+    case 'mx-new-cob':case 'mx-new-pag':S.admTab=a==='mx-new-cob'?'cob':'pag';S.admMonth=TODAY().slice(0,7);go('admin');setTimeout(()=>{const x=document.getElementById(a==='mx-new-cob'?'nc-concept':'np-concept');if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.focus()}},80);return true;
+    case 'mx-new-ppt':S.admTab='ppto';go('admin');setTimeout(()=>{const b=document.querySelector('[data-act="ppt-new"]');b&&b.click()},60);return true;
+    case 'mx-sel':{e.stopPropagation();S.mx.undo=null;S.mx.selT[id]=!S.mx.selT[id];render();return true}
+    case 'mx-selvenc':{S.mx.undo=null;const t=TODAY();filtered().filter(x=>open(x)&&x.due&&x.due<t).forEach(x=>S.mx.selT[x.id]=true);render();return true}
+    case 'mx-bulk-clear':S.mx.selT={};render();return true;
+    case 'mx-bulk-due':{let d=id;if(d==='_pick'){d=(document.getElementById('mx-bdate')||{}).value;if(!d){toast('Elegí una fecha.',1);return true}}mxBulk('due',d);return true}
+    case 'mx-bulk-who':{const w=(document.getElementById('mx-bwho')||{}).value;if(!w){toast('Elegí a quién reasignar.',1);return true}mxBulk('who',w);return true}
+    case 'mx-bulk-done':mxBulk('done');return true;
+    case 'mx-undo':{const u=S.mx.undo;S.mx.undo=null;if(!u)return true;u.prev.forEach(p0=>{if(!byId(S.tasks,p0.id))return;const d={due:p0.due,assignee:p0.assignee};if(p0.items)d.items=p0.items;patch('tasks',p0.id,d);const x=byId(S.tasks,p0.id);if(x.status!==p0.status)setStatus(p0.id,p0.status)});render();toast('Cambios deshechos');return true}
+    case 'mx-undo-x':S.mx.undo=null;render();return true;
+  }
+  if(a==='go'||a==='kpi')S.mx.cli=a==='go'&&el.dataset.v==='clientes'?null:S.mx.cli;
+  return false;
+}
+document.addEventListener('input',e=>{if(e.target.id==='mx-q'){S.mx.q=e.target.value;S.mx.qi=0;mxOverlay()}if(e.target.id==='mx-bdate')S.mx.bulkDate=e.target.value});
+document.addEventListener('keydown',e=>{
+  const tg=e.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable);
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();S.mx.search?mxClose():mxOpenSearch();return}
+  if(!typing&&e.key==='/'&&!S.drawer){e.preventDefault();mxOpenSearch();return}
+  if(S.mx.search||S.mx.plus){
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();mxClose();return}
+    if(S.mx.search&&tg.id==='mx-q'){const n=(S.mx.res||[]).length;
+      if(e.key==='ArrowDown'){e.preventDefault();S.mx.qi=Math.min(n-1,S.mx.qi+1);mxOverlay()}
+      if(e.key==='ArrowUp'){e.preventDefault();S.mx.qi=Math.max(0,S.mx.qi-1);mxOverlay()}
+      if(e.key==='Enter'){e.preventDefault();mxGoRes((S.mx.res||[])[S.mx.qi])}}
+  }
+},true);
+/* Tablas que pasan a tarjetas en el celular: cada celda lleva el título de su columna */
+function mxCardTables(){
+  if(innerWidth>700)return;
+  document.querySelectorAll('#main .tbl table').forEach(tb=>{
+    if(tb.dataset.mxc==='1')return;tb.dataset.mxc='1';tb.classList.add('mx-ct');
+    const hs=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+    tb.querySelectorAll('tbody tr').forEach(tr=>{let i=0;[...tr.children].forEach(td=>{const sp=+td.getAttribute('colspan')||1;if(sp>1)td.classList.add('mx-full');else if(hs[i]&&!td.dataset.l)td.dataset.l=hs[i];i+=sp})});
+  });
+}
+let mxRT;window.addEventListener('resize',()=>{clearTimeout(mxRT);mxRT=setTimeout(render,200)});
+
 let fileTarget=null;
 document.getElementById('file-pick').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!fileTarget||!assets)return;const tg=fileTarget;fileTarget=null;
@@ -3210,6 +3590,7 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act,id=el.dataset.id;
   if(el.classList.contains('card')&&dragMoved)return;
   if(fdAct(a,el))return;
+  if(mxAct(a,el,e))return;
   switch(a){
     case 'go':go(el.dataset.v);break;
     case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':pzAct(a,id);break;
