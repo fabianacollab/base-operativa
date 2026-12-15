@@ -290,7 +290,8 @@ document.addEventListener('keydown',e=>{
 },true);
 /* Tablas que pasan a tarjetas en el celular: cada celda lleva el título de su columna */
 function mxCardTables(){
-  if(innerWidth>700)return;
+  if(innerWidth>760)return;
+  document.querySelectorAll('#main .kpi .n').forEach(n=>{const l=n.textContent.trim().length;n.classList.toggle('mb-long',l>8);n.classList.toggle('mb-xlong',l>13)});
   document.querySelectorAll('#main .tbl table').forEach(tb=>{
     if(tb.dataset.mxc==='1')return;tb.dataset.mxc='1';tb.classList.add('mx-ct');
     const hs=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());
