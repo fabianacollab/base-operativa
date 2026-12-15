@@ -479,6 +479,8 @@ textarea.in{resize:vertical;line-height:1.5}
 .pz-link{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left} .pz-link:hover{color:var(--accent,#ff3d7f);text-decoration:underline}
 .pz-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px} .pz-tabs .btn.on{border-color:var(--accent,#ff3d7f);color:var(--accent,#ff3d7f)}
 .pz-up{color:var(--ok)} .pz-dn{color:var(--bad)} .pz-chart{padding:8px 16px 14px} .pz-chart svg{width:100%;height:180px;display:block}
+.pz-ficha{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:4px 16px 10px} .pz-ficha div{background:var(--sunk);border-radius:10px;padding:8px 12px} .pz-ficha b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.pz-fform{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 14px;padding:4px 16px 6px} .pz-fform textarea{resize:vertical;min-height:52px}
 .pz-res{display:flex;flex-wrap:wrap;gap:10px;padding:4px 16px 14px} .pz-res div{background:var(--sunk);border-radius:10px;padding:8px 12px;min-width:150px} .pz-res b{display:block;font-size:18px} .pz-res span{display:block;font-size:12px;color:var(--muted)}
 .pz-bars td .pz-bar{min-width:120px}
 @media print{body.pz-print .side,body.pz-print .head .tools,body.pz-print .pz-tabs,body.pz-print .pz-noprint,body.pz-print nav,body.pz-print header{display:none!important} body.pz-print{background:#fff;color:#111} body.pz-print .panel{break-inside:avoid;border-color:#ddd;background:#fff} body.pz-print .pz-logo{display:flex!important}}
@@ -761,6 +763,9 @@ window.BO={
       if(data&&data.error)throw new Error(data.error);
       let ventas=null;if(client_id){const v=await sb.from('portal_ventas').select('fecha,ventas,ingresos').eq('client_id',client_id).gte('fecha',desde).lte('fecha',hasta);if(!v.error)ventas=v.data||[]}
       return Object.assign(data,{ventas_portal:ventas})},
+    // Ficha de marca del cliente para Collab IA (tabla pauta_fichas, 08_ficha_marca.sql). undefined = falta la tabla.
+    async ficha(client_id){const {data,error}=await sb.from('pauta_fichas').select('*').eq('client_id',client_id).maybeSingle();if(error)return /pauta_fichas|does not exist|schema cache/i.test(error.message||'')?undefined:null;return data||null},
+    async saveFicha(row){const {error}=await sb.from('pauta_fichas').upsert(Object.assign({},row,{actualizado:new Date().toISOString()}));if(error)throw err(/pauta_fichas|does not exist|schema cache/i.test(error.message||'')?{message:'Falta instalar la ficha de marca en Supabase (08_ficha_marca.sql).'}:error)},
     async reportes(client_id){const {data,error}=await sb.from('pauta_reportes').select('*').eq('client_id',client_id).order('creado',{ascending:false}).limit(12);return error?null:(data||[])},
     async pdfUrl(ruta){const {data,error}=await sb.storage.from('reportes').createSignedUrl(ruta,600);if(error)throw err(error);return data.signedUrl},
     async sync(){const {data,error}=await sb.functions.invoke('pauta-sync',{body:{}});
@@ -2240,6 +2245,56 @@ async function pzInforme(){
   try{S.pz.reps=c.client_id&&BO.pauta.reportes?await BO.pauta.reportes(c.client_id):null}catch(e){S.pz.reps=null}
   S.pz.infBusy=false;if(S.view==='pauta'&&S.pz.det===id)render();
 }
+/* ----- Ficha de marca: lo que Collab IA tiene que saber de cada cliente ----- */
+const PZ_FICHA=[
+  ['vende','Qué vende','Productos o servicios principales. Ej.: planes de internet para hogar y empresa.',1],
+  ['ticket','Ticket promedio','Cuánto gasta en promedio un cliente por compra. Ej.: Gs. 350.000.',0],
+  ['costo_max','Costo máximo por venta que le sirve','Hasta cuánto puede pagar en publicidad por cada venta. Ej.: Gs. 60.000. Si no lo sabés, dejalo vacío.',0],
+  ['publico','Público objetivo','Edad, género, ciudad, intereses y qué problema le resuelve.',1],
+  ['zona','Dónde vende','Ej.: Asunción y Gran Asunción, envíos a todo el país.',0],
+  ['diferencial','Por qué le compran a esta marca','Lo que la diferencia de la competencia.',1],
+  ['competidores','Competidores principales','',0],
+  ['ofertas','Ofertas y promociones vigentes','Ej.: 20% de descuento en diciembre, 6 cuotas sin intereses.',1],
+  ['proceso','Cómo se cierra la venta','Ej.: escriben por WhatsApp, un vendedor responde y agenda una visita.',1],
+  ['temporada','Temporadas y fechas fuertes','Ej.: vuelta a clases, Día de la Madre, Navidad.',0],
+  ['tono','Tono de comunicación','Ej.: cercano, con voseo, sin palabras técnicas.',0],
+  ['prioridad','Qué le importa más al cliente','Ej.: bajar el costo por mensaje, más ventas en el local.',1],
+  ['evitar','Cosas a evitar','Palabras, temas o promesas que no se pueden usar.',1]];
+async function pzFichaLoad(cid){
+  if(!cid||!BO.pauta.ficha){S.pz.ficha=null;S.pz.fichaK=cid;return}
+  S.pz.fichaK=cid;S.pz.ficha='cargando';
+  try{S.pz.ficha=await BO.pauta.ficha(cid)}catch(e){S.pz.ficha=null}
+  if(S.view==='pauta'&&S.pz.det)render();
+}
+function pzFichaH(c){
+  const cid=c.client_id;if(!cid)return '';
+  if(S.pz.fichaK!==cid)setTimeout(()=>pzFichaLoad(cid),0);
+  const F=S.pz.ficha;
+  const hd=`<div class="ph"><h3 class="sec-h">Ficha de marca para Collab IA</h3><span class="hint">Collab IA la usa en el resumen semanal, el informe mensual y el chat del portal del cliente.</span></div>`;
+  if(F==='cargando'||S.pz.fichaK!==cid)return `<section class="panel pz-sec pz-noprint">${hd}<div class="empty">Cargando…</div></section>`;
+  if(F===undefined)return `<section class="panel pz-sec pz-noprint">${hd}<div class="empty">Falta un paso: correr supabase/pauta/08_ficha_marca.sql en Supabase.</div></section>`;
+  const d=(F&&F.datos)||{};
+  if(!S.pz.fEdit){
+    const llenos=PZ_FICHA.filter(([k])=>String(d[k]||'').trim());
+    return `<section class="panel pz-sec pz-noprint">${hd}${llenos.length?`<div class="pz-ficha">${llenos.map(([k,l])=>`<div><b>${esc(l)}</b><span style="white-space:pre-wrap">${esc(d[k])}</span></div>`).join('')}</div><p class="hint" style="padding:0 16px">${llenos.length} de ${PZ_FICHA.length} datos completos${F&&F.actualizado?` · actualizada ${pzAgo(F.actualizado)}${F.autor?' por '+esc(F.autor):''}`:''}.</p>`:`<div class="empty">Todavía no tiene ficha. Con unos pocos datos (qué vende, ticket promedio y público) Collab IA ya da recomendaciones mucho más precisas.</div>`}<div style="padding:0 16px 14px"><button class="btn pri" data-act="pz-ficha-edit">${llenos.length?'Editar ficha':'Completar ficha'}</button></div></section>`;
+  }
+  const v=S.pz.fd||d;
+  return `<section class="panel pz-sec pz-noprint">${hd}<div class="pz-fform">${PZ_FICHA.map(([k,l,ph,big])=>`<div class="f"><label for="pzf-${k}">${esc(l)}</label>${big?`<textarea class="in" id="pzf-${k}" data-fm="${k}" rows="2" maxlength="800" placeholder="${esc(ph)}">${esc(v[k]||'')}</textarea>`:`<input class="in" id="pzf-${k}" data-fm="${k}" maxlength="200" placeholder="${esc(ph)}" value="${esc(v[k]||'')}">`}</div>`).join('')}</div>
+    <p class="hint" style="padding:0 16px">No hace falta completar todo. Escribí como se lo contarías a alguien nuevo en el equipo. El cliente no ve esta ficha, pero Collab IA la usa para responderle.</p>
+    <div style="padding:0 16px 14px;display:flex;gap:8px"><button class="btn pri" data-act="pz-ficha-save" ${S.pz.fBusy?'disabled':''}>${S.pz.fBusy?'Guardando…':'Guardar ficha'}</button><button class="btn" data-act="pz-ficha-cancel">Cancelar</button></div></section>`;
+}
+async function pzFichaAct(a,c){
+  if(a==='pz-ficha-edit'){S.pz.fEdit=true;S.pz.fd=Object.assign({},(S.pz.ficha&&S.pz.ficha.datos)||{});render();return}
+  if(a==='pz-ficha-cancel'){S.pz.fEdit=false;S.pz.fd=null;render();return}
+  if(a==='pz-ficha-save'&&c){
+    const datos={};PZ_FICHA.forEach(([k])=>{const x=String((S.pz.fd||{})[k]||'').trim();if(x)datos[k]=x});
+    S.pz.fBusy=true;render();
+    try{await BO.pauta.saveFicha({client_id:c.client_id,cliente:c.cliente,datos,autor:(myTeam()||{}).name||null});
+      S.pz.ficha=Object.assign({},S.pz.ficha||{},{client_id:c.client_id,datos,actualizado:new Date().toISOString(),autor:(myTeam()||{}).name||null});S.pz.fEdit=false;S.pz.fd=null;toast('Ficha guardada. Collab IA ya la usa.')}
+    catch(e){toast('No se pudo guardar: '+((e&&e.message)||'error'),1)}
+    S.pz.fBusy=false;render();
+  }
+}
 function pzPdf(){document.body.classList.add('pz-print');const fin=()=>{document.body.classList.remove('pz-print');window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);setTimeout(()=>window.print(),50)}
 function pzDelta(a,b,inv){if(a==null||b==null||!+b)return '';const d=(a-b)/Math.abs(b)*100;if(!isFinite(d)||Math.abs(d)<.5)return '<span class="hint">= período anterior</span>';const good=inv?d<0:d>0;return `<span class="${good?'pz-up':'pz-dn'}">${d>0?'▲':'▼'} ${pzNum(Math.abs(d))}%</span> <span class="hint">vs. anterior</span>`}
 function pzDetalle(){
@@ -2250,7 +2305,8 @@ function pzDetalle(){
   const perSel=`<select class="in" id="pz-per" data-pz="1" aria-label="Período">${pzRangos().map(x=>opt(x.k,x.l)).join('')}<optgroup label="Meses anteriores">${pzMeses().map(x=>opt(x.k,x.l)).join('')}</optgroup>${opt('custom','Personalizado…')}</select>
     ${S.pz.sel==='custom'?`<input class="in" type="date" id="pz-desde" data-pz="1" value="${esc(R.desde)}" max="${TODAY()}" aria-label="Desde"><input class="in" type="date" id="pz-hasta" data-pz="1" value="${esc(R.hasta)}" max="${TODAY()}" aria-label="Hasta">`:''}`;
   const head=`<div class="pz-logo"><b>CO</b><i>LLAB</i></div><div class="head"><div class="grow"><button class="btn pz-noprint" data-act="pz-back">← Todos los clientes</button><h1>${esc(c.cliente)}</h1><p>${PZ_RED[c.red||'meta']} · ${esc(R.label)}: del ${pzFecha(R.desde)} al ${pzFecha(R.hasta)}${I?` · comparado con ${pzFecha(I.anterior_periodo.desde)} al ${pzFecha(I.anterior_periodo.hasta)}`:''}</p></div><div class="tools pz-tools">${perSel}<button class="btn" data-act="pz-pdf">Descargar PDF</button></div></div>`;
-  if(!I)return head+(S.pz.infErr?`<div class="pz-demo" role="alert"><b>No se pudo traer el informe.</b><span>${esc(S.pz.infErr)}</span></div>`:`<div class="pz-demo" role="note"><b>Cargando…</b><span>Trayendo los números de Meta (vía Windsor.ai). Tarda unos segundos.</span></div>`);
+  const fichaH=pzFichaH(c);
+  if(!I)return head+fichaH+(S.pz.infErr?`<div class="pz-demo" role="alert"><b>No se pudo traer el informe.</b><span>${esc(S.pz.infErr)}</span></div>`:`<div class="pz-demo" role="note"><b>Cargando…</b><span>Trayendo los números de Meta (vía Windsor.ai). Tarda unos segundos.</span></div>`);
   const T=I.total||{},A=I.anterior||{},P=T.principal||{},PA=A.principal||{};
   const tn=(t,n)=>{const w=PZ_TIPO[t];return w?w[n===1?0:1]:t},cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
   const kpi=(n,t,d)=>`<div class="panel kpi"><span class="t">${t}</span><span class="n">${n}</span><span class="d">${d||''}</span></div>`;
@@ -2301,7 +2357,7 @@ function pzDetalle(){
   if(tab==='eg')body=brk(I.edad_genero||[],['Edad y género',k=>{const [a,g]=k.split('|');return a+' · '+(PZ_GEN[g]||g)}]);
   const reps=(S.pz.reps||[]).filter(r=>r.cuenta_id===c.cuenta_id||!r.cuenta_id);
   const repH=reps.length?`<section class="panel pz-sec pz-noprint"><div class="ph"><h3 class="sec-h">Informes automáticos</h3><span class="hint">Resumen semanal (lunes) e informe mensual en PDF (día 1). El cliente los ve en su portal.</span></div>${reps.map(r=>`<div class="pz-al"><div class="t">${esc(r.titulo||(r.tipo==='mensual'?'Informe mensual':'Resumen semanal'))} · ${pzFecha(r.desde)} al ${pzFecha(r.hasta)}<span>${r.archivo?`<button class="btn" data-act="pz-repdf" data-id="${esc(r.archivo)}">Bajar PDF</button>`:''}</span></div><div class="m" style="white-space:pre-wrap">${esc(r.texto||'')}</div></div>`).join('')}</section>`:'';
-  return head+kp+resH+alH+ch+repH+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de ${PZ_RED[c.red||'meta']} vía Windsor.ai. Se actualizan una vez por día.</p>`;
+  return head+kp+resH+alH+ch+repH+fichaH+`<section class="panel pz-sec pz-bars">${tabs.replace('class="pz-tabs"','class="pz-tabs" style="padding:12px 16px 0"')}${body}</section><p class="hint">Datos de ${PZ_RED[c.red||'meta']} vía Windsor.ai. Se actualizan una vez por día.</p>`;
 }
 function vPauta(){
   if(S.pz.state==='idle')setTimeout(pzLoad,0);
@@ -2753,11 +2809,12 @@ document.addEventListener('click',e=>{
     case 'pz-add':case 'pz-save':case 'pz-del':case 'pz-sync':pzAct(a,id);break;
     case 'pz-adf':S.pz.adf=S.pz.adf===id&&id!=='todos'?'todos':id;S.pz.adAll=false;render();break;
     case 'pz-adall':S.pz.adAll=true;render();break;
-    case 'pz-det':S.pz.det=id;S.pz.inf=null;pzInforme();render();window.scrollTo(0,0);break;
-    case 'pz-back':S.pz.det=null;render();break;
+    case 'pz-det':S.pz.det=id;S.pz.inf=null;S.pz.fEdit=false;S.pz.fd=null;pzInforme();render();window.scrollTo(0,0);break;
+    case 'pz-back':S.pz.det=null;S.pz.fEdit=false;S.pz.fd=null;render();break;
     case 'pz-pdf':pzPdf();break;
     case 'pz-repdf':BO.pauta.pdfUrl(id).then(u=>window.open(u,'_blank','noopener')).catch(e=>toast((e&&e.message)||'No se pudo abrir el PDF',1));break;
     case 'pz-dtab':S.pz.dtab=id;render();break;
+    case 'pz-ficha-edit':case 'pz-ficha-save':case 'pz-ficha-cancel':pzFichaAct(a,(S.pz.cuentas||[]).find(x=>x.cuenta_id===S.pz.det));break;
     case 'po-crear':case 'po-clave':case 'po-pausa':case 'po-borrar':case 'po-perm':case 'po-nota':case 'po-copiar':case 'po-cerrar':case 'po-ver':poAct(a,id,el);break;
     case 'logout':e.preventDefault();BO.logout();break;
     case 'open-file':e.preventDefault();BO.openFile(el.dataset.p).catch(()=>toast('No se pudo abrir el archivo.',1));break;
@@ -2880,6 +2937,7 @@ document.addEventListener('input',e=>{
   }
   if(el.dataset.f&&el.tagName==='INPUT'){S.f[el.dataset.f]=el.value;saveF();render()}
   if(el.id==='log-in')mnUpdate(el);
+  if(el.dataset.fm&&S.pz.fd)S.pz.fd[el.dataset.fm]=el.value;
   if(el.dataset.sg&&el.tagName==='INPUT'&&el.type!=='date'){const [i,k]=el.dataset.sg.split('|');S.sugg.items[+i][k]=el.value}
 });
 let softT;function renderNavSoft(){clearTimeout(softT);softT=setTimeout(()=>{/* refresh list titles without stealing focus */render()},700)}
