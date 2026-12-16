@@ -5,10 +5,10 @@
 'use strict';
 AG.colls.push('horas');S.horas=[];
 S.hs={tab:'mias',wk:null,m:'',f:{fecha:'',cli:'',h:'',nota:''},del:null};
-const capSem=p=>{const n=+((p||{}).capSem);return n>0?n:40};
+const capSem=p=>{const v=(p||{}).capSem;if(v===0||v==='0')return 0;const n=+v;return n>0?n:40};
 const hsMonday=d=>{const x=pd(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return iso(x)};
 const hsFmt=n=>{n=Math.round((+n||0)*4)/4;return String(n).replace('.',',')};
-function hsCostoHora(pid){const n=+((byId(S.nomina,pid)||{}).amount)||0;return n?n/(capSem(byId(S.team,pid))*4.33):0}
+function hsCostoHora(pid){const n=+((byId(S.nomina,pid)||{}).amount)||0;const c=capSem(byId(S.team,pid));return n&&c?n/(c*4.33):0}
 function vHoras(){
   const p=me();const lead=isLead(),own=S.isOwner;
   const tabs=[['mias','Mis horas'],...(lead?[['equipo','Equipo']]:[]),...(own?[['rent','Rentabilidad']]:[])];
