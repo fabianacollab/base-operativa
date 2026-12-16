@@ -2,7 +2,7 @@
 'use strict';
 /* ----- Administración ----- */
 const COB=[['por_facturar','Por facturar'],['facturado','Facturado'],['cobrado','Cobrado']];
-const COBL=Object.fromEntries(COB);
+const COBL=Object.assign(Object.fromEntries(COB),{no_cobrado:'No cobrado'});
 function incomeLines(m){
   const L=[];
   S.clients.forEach(c=>{if(c.active===false)return;const f=+finOf(c.id).fee||0;if(f)L.push({id:`fee__${c.id}__${m}`,kind:'Fee mensual',clientId:c.id,concept:'Fee de '+MESL[+m.slice(5)-1].toLowerCase(),amount:f});
@@ -51,27 +51,31 @@ function admPatch(coll,id,data){
 }
 function vAdmin(){
   if(!S.isOwner)return `<div class="head"><div class="grow"><h1>Administración</h1></div></div><div class="panel empty"><b>Sección reservada a dirección</b>Acá se manejan cobros, pagos y nómina. Solo la ve dirección (Fabi y Angie).</div>`;
-  const m=S.admMonth||(S.admMonth=TODAY().slice(0,7));const tab=S.admTab||'res';admMemo={};
+  const m=S.admMonth||(S.admMonth=TODAY().slice(0,7));const tab=S.admTab||'anual';admMemo={};
   const inc=incomeLines(m),exp=expenseLines(m);const meta=+finCfg().meta||30;
   const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x.amount),0);
-  const I_tot=sum(inc),I_cob=sum(inc.filter(x=>x.status==='cobrado')),I_fac=sum(inc.filter(x=>x.status==='facturado')),I_pf=sum(inc.filter(x=>x.status==='por_facturar'));
-  const E_tot=sum(exp),E_pag=sum(exp,x=>x.ev?Math.min(x.paid,x.amount):x.status==='pagado'?x.amount:0);
-  const late=[1,2,3].flatMap(k=>{const pm=shiftM(m,-k);return incomeLines(pm).filter(x=>x.status!=='cobrado').map(x=>Object.assign(x,{month:pm}))});
-  const tabs=[['res','Resumen'],['anual','Anual'],['cob',`Cobros${inc.filter(x=>x.status!=='cobrado').length?' ('+inc.filter(x=>x.status!=='cobrado').length+')':''}`],['pag','Pagos'],['nom','Nómina'],['tc','Tarjetas'],['ppto','Presupuestos']];
+  // Los totales del mes salen de la planilla real si el mes la tiene; si no, de Cobros y Pagos
+  const A=admSum(m),LB=libOf(m),sInc=A.inc,sExp=A.exp;
+  const I_tot=sum(sInc),I_cob=sum(sInc.filter(x=>x.status==='cobrado')),I_fac=sum(sInc.filter(x=>x.status==='facturado')),I_pf=sum(sInc.filter(x=>x.status==='por_facturar'));
+  const E_tot=sum(sExp),E_pag=A.Ep;
+  const late=[1,2,3].flatMap(k=>{const pm=shiftM(m,-k);return admSum(pm).inc.filter(x=>x.status!=='cobrado'&&x.status!=='no_cobrado'&&x.amount>0).map(x=>Object.assign({},x,{month:pm}))});
+  const tabs=[['anual','Tablero'],['res','Mes'],['plan','Planilla'],['proy','Proyección'],['cob',`Cobros${inc.filter(x=>x.status!=='cobrado').length?' ('+inc.filter(x=>x.status!=='cobrado').length+')':''}`],['pag','Pagos'],['nom','Nómina'],['tc','Tarjetas'],['ppto','Presupuestos']];
   const cl=id=>{const c=byId(S.clients,id);return c?esc(c.name):'<span class="hint">Sin cliente</span>'};
   let body='';
   if(tab==='res'){
-    const byC={};inc.forEach(x=>{const k=x.clientId||'_';byC[k]=byC[k]||{t:0,c:0};byC[k].t+=x.amount;if(x.status==='cobrado')byC[k].c+=x.amount});
+    const byC={};sInc.forEach(x=>{const k=x.marca?'m:'+x.marca:x.clientId||'_';byC[k]=byC[k]||{t:0,c:0};byC[k].t+=x.amount;if(x.status==='cobrado')byC[k].c+=x.amount});
     const rows=Object.entries(byC).sort((a,b)=>b[1].t-a[1].t);const mx=Math.max(1,...rows.map(r=>r[1].t));
-    const byK={};exp.forEach(x=>{byK[x.kind]=(byK[x.kind]||0)+x.amount});
-    body=admSalud(m)+`<div class="grid2"><section class="panel"><div class="ph"><h3>Ingresos por cliente</h3><span class="hint">Verde: cobrado</span></div><div class="bars">${rows.map(([k,v])=>`<div class="brow"><span class="nm">${k==='_'?'Sin cliente':esc((byId(S.clients,k)||{}).name||'Cliente')}</span><div class="bar"><i class="ok" style="width:${v.c/mx*100}%"></i><i style="width:${(v.t-v.c)/mx*100}%"></i></div><span class="money">${gs(v.t)}</span></div>`).join('')||'<span class="hint">Sin ingresos este mes.</span>'}</div></section>
+    const byK={};sExp.forEach(x=>{byK[x.kind]=(byK[x.kind]||0)+x.amount});
+    body=(LB?`<div class="pz-demo" role="note" style="margin-bottom:14px"><b>Datos reales.</b><span>Los números de ${fmonth(m).toLowerCase()} salen de la planilla del mes (pestaña Planilla).</span></div>`:'')+admSalud(m)+`<div class="grid2"><section class="panel"><div class="ph"><h3>Ingresos por cliente</h3><span class="hint">Verde: cobrado</span></div><div class="bars">${rows.map(([k,v])=>`<div class="brow"><span class="nm">${k==='_'?'Sin cliente':k.startsWith('m:')?esc(k.slice(2)):esc((byId(S.clients,k)||{}).name||'Cliente')}</span><div class="bar"><i class="ok" style="width:${v.c/mx*100}%"></i><i style="width:${(v.t-v.c)/mx*100}%"></i></div><span class="money">${gs(v.t)}</span></div>`).join('')||'<span class="hint">Sin ingresos este mes.</span>'}</div></section>
     <div class="stack"><section class="panel"><div class="ph"><h3>Egresos por tipo</h3></div><div class="rows">${Object.entries(byK).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="cursor:default"><div class="main"><div class="ttl">${esc(k)}</div></div><span class="money">${gs(v)}</span></div>`).join('')||'<div class="empty">Sin egresos cargados.</div>'}</div></section>
-    <section class="panel"><div class="ph"><h3>Cobros atrasados</h3><span class="hint">Últimos 3 meses</span></div><div class="rows">${late.length?late.map(x=>`<div class="row" data-act="adm-goto" data-m="${x.month}"><div class="main"><div class="ttl">${cl(x.clientId)} · ${esc(x.concept)}</div><div class="sub">${fmonth(x.month)} · ${COBL[x.status]}</div></div><span class="money" style="color:var(--bad)">${gs(x.amount)}</span></div>`).join(''):'<div class="empty" style="padding:16px">Nada atrasado.</div>'}</div></section></div></div>`+admCaja();
-  }else if(tab==='anual'){body=admAnual(m);
+    <section class="panel"><div class="ph"><h3>Cobros atrasados</h3><span class="hint">Últimos 3 meses</span></div><div class="rows">${late.length?late.map(x=>`<div class="row" data-act="adm-goto" data-m="${x.month}" data-t="${x.lib?'plan':'cob'}"><div class="main"><div class="ttl">${x.marca?esc(x.marca)+(norm(x.marca)!==norm(x.concept)?' · '+esc(x.concept):''):cl(x.clientId)+' · '+esc(x.concept)}</div><div class="sub">${fmonth(x.month)} · ${COBL[x.status]}</div></div><span class="money" style="color:var(--bad)">${gs(x.amount)}</span></div>`).join(''):'<div class="empty" style="padding:16px">Nada atrasado.</div>'}</div></section></div></div>`+admCaja();
+  }else if(tab==='anual'){body=admTablero(m);
+  }else if(tab==='plan'){body=admPlanilla(m);
+  }else if(tab==='proy'){body=admProy(m);
   }else if(tab==='tc'){body=admTarjetas();
   }else if(tab==='ppto'){body=admPresupuestos();
   }else if(tab==='cob'){
-    body=`<section class="panel tbl adm"><table><thead><tr><th>Cliente</th><th>Concepto</th><th>Tipo</th><th class="n">Monto Gs.</th><th>Estado</th><th>Nº factura</th><th>Cobrado el</th><th></th></tr></thead><tbody>
+    body=(LB?`<div class="pz-demo" role="note" style="margin-bottom:14px"><b>Este mes tiene planilla.</b><span>Los totales de Administración usan la planilla real; esta lista es el cálculo automático de Base, solo como referencia.</span></div>`:'')+`<section class="panel tbl adm"><table><thead><tr><th>Cliente</th><th>Concepto</th><th>Tipo</th><th class="n">Monto Gs.</th><th>Estado</th><th>Nº factura</th><th>Cobrado el</th><th></th></tr></thead><tbody>
     ${inc.sort((a,b)=>((byId(S.clients,a.clientId)||{}).name||'').localeCompare((byId(S.clients,b.clientId)||{}).name||'')).map(x=>`<tr ${x.hidden?'style="opacity:.45"':''}><td class="cn">${cl(x.clientId)}</td><td>${admCell(x,'concept')}${x.edited?' <span class="ptag">editado</span>':''}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="n">${admCell(x,'amount')}</td>
     <td><select class="in" id="cb-s-${x.id}" data-cob="${x.id}|status">${COB.map(([k,l])=>`<option value="${k}" ${x.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
     <td><input class="in inv" id="cb-i-${x.id}" data-cob="${x.id}|invoice" value="${esc(x.st.invoice||'')}" placeholder="001-001-…"></td>
@@ -81,7 +85,7 @@ function vAdmin(){
     <div class="addrow"><input class="in" id="nc-concept" placeholder="Otro ingreso (ej. Producción de video extra)"><select class="in" id="nc-client"><option value="">Cliente</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><span class="gsw"><input type="text" inputmode="numeric" data-gs autocomplete="off" class="in" id="nc-amount" placeholder="Monto"></span><button class="btn" data-act="add-cob">${I.plus}Agregar</button></div></section>
     <p class="hint" style="margin-top:10px">Los fees salen de la ficha de cada cliente; los extras, de Alcance; influencers, del precio mensual de cada campaña; los eventos aprobados, del total con IVA en el mes de su fecha.</p>`;
   }else if(tab==='pag'){
-    body=`<section class="panel tbl adm"><table><thead><tr><th>Concepto</th><th>Tipo</th><th>Detalle</th><th class="n">Monto Gs.</th><th>Estado</th><th></th></tr></thead><tbody>
+    body=(LB?`<div class="pz-demo" role="note" style="margin-bottom:14px"><b>Este mes tiene planilla.</b><span>Los totales de Administración usan la planilla real; esta lista es el cálculo automático de Base, solo como referencia.</span></div>`:'')+`<section class="panel tbl adm"><table><thead><tr><th>Concepto</th><th>Tipo</th><th>Detalle</th><th class="n">Monto Gs.</th><th>Estado</th><th></th></tr></thead><tbody>
     ${exp.map(x=>`<tr ${x.hidden?'style="opacity:.45"':''}><td class="cn">${admCell(x,'concept')}${x.edited?' <span class="ptag">editado</span>':''}</td><td><span class="ptag">${esc(x.kind)}</span></td><td class="hint">${admCell(x,'detail')}</td><td class="n">${admCell(x,'amount')}${x.ev&&x.paid?`<br><span class="hint">pagado ${nf(x.paid)}</span>`:''}</td>
     <td>${x.ev?`<button class="btn ghost" data-act="adm-ev" data-id="${x.ev}">${x.status==='pagado'?'Pagado':'Saldo '+nf(x.amount-x.paid)} · ver evento →</button>`:x.inf?`<select class="in" id="pg-${x.id}" data-pay="${x.inf.ct}|${x.inf.m}"><option value="pendiente" ${x.status!=='pagado'?'selected':''}>Pendiente</option><option value="pagado" ${x.status==='pagado'?'selected':''}>Pagado</option></select>`:`<select class="in" id="pg-${x.id}" data-pag="${x.id}|status"><option value="pendiente" ${x.status!=='pagado'?'selected':''}>Pendiente</option><option value="pagado" ${x.status==='pagado'?'selected':''}>Pagado</option></select>`}</td>
     <td>${admBtns(x)}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">Sin pagos este mes.</td></tr>'}
@@ -127,6 +131,7 @@ const fdNum=(id,f,v,attrs)=>`<input type="number" class="in" id="fd-${id}-${f}" 
 let admMemo={};
 function admSum(m){
   if(admMemo[m])return admMemo[m];
+  const LB=libOf(m);if(LB)return admMemo[m]=libSum(m,LB);
   const inc=incomeLines(m).filter(x=>!x.hidden),exp=expenseLines(m).filter(x=>!x.hidden);
   const s=(a,f)=>a.reduce((t,x)=>t+(f?f(x):x.amount),0);
   const r={inc,exp,I:s(inc),Ic:s(inc.filter(x=>x.status==='cobrado')),E:s(exp),Ep:s(exp,x=>x.ev?Math.min(x.paid,x.amount):x.status==='pagado'?x.amount:0),
@@ -193,31 +198,6 @@ function admCaja(){
    <div class="f"><label for="fd-_cfg-meta">Meta de margen (%)</label>${fdNum('_cfg','meta',c.meta,'min="0" max="90"')}</div>
    <div class="f"><label for="fd-_cfg-nomMax">Tope de nómina (% de ingresos)</label>${fdNum('_cfg','nomMax',c.nomMax,'min="0" max="100"')}</div>
   </div><p class="hint" style="padding:0 16px 14px;margin:0">Desde ese mes, la caja suma todo lo marcado como <b>cobrado</b> y resta todo lo marcado como <b>pagado</b>. Para que el saldo sea real, mantené al día los estados en Cobros y Pagos.</p></section>`;
-}
-
-/* ----- Pestaña Anual ----- */
-function admAnual(m){
-  const c=finCfg(),meta=+c.meta||30,y=+m.slice(0,4),hoy=TODAY().slice(0,7);
-  const ms=Array.from({length:12},(_,i)=>`${y}-${String(i+1).padStart(2,'0')}`),R=ms.map(p=>Object.assign({p},admSum(p)));
-  const real=R.filter(r=>r.p<=hoy),T=k=>real.reduce((t,r)=>t+r[k],0);
-  const tI=T('I'),tE=T('E'),tR=tI-tE,mx=Math.max(1,...R.map(r=>Math.max(r.I,r.E)));
-  const bajo=real.filter(r=>r.I&&r.mg<meta),best=real.filter(r=>r.I).sort((a,b)=>b.R-a.R)[0];
-  const byK={},byC={};real.forEach(r=>{r.exp.forEach(x=>byK[x.kind]=(byK[x.kind]||0)+x.amount);r.inc.forEach(x=>{const k=x.clientId||'_';byC[k]=(byC[k]||0)+x.amount})});
-  const kmx=Math.max(1,...Object.values(byK)),cmx=Math.max(1,...Object.values(byC));
-  return `<div class="tools" style="margin-bottom:12px"><div class="month"><button class="btn ghost" data-act="adm-year" data-n="-1" aria-label="Año anterior">‹</button><b>${y}</b><button class="btn ghost" data-act="adm-year" data-n="1" aria-label="Año siguiente">›</button></div><span class="hint">Los totales cuentan hasta ${fmonth(hoy).toLowerCase()}; los meses que vienen son proyección con los fees y la nómina de hoy.</span></div>
-  <div class="kstrip">
-   <div class="panel kpi"><span class="n">${gs(tI)}</span><span class="t">Ingresos ${y}</span></div>
-   <div class="panel kpi"><span class="n">${gs(tE)}</span><span class="t">Egresos ${y}</span></div>
-   <div class="panel kpi ${tR<0?'bad':''}"><span class="n">${gs(tR)}</span><span class="t">Ganancia ${y}${tI?` · ${pct(tR/tI*100)} de margen`:''}</span></div>
-   <div class="panel kpi ${bajo.length?'warn':''}"><span class="n">${bajo.length} de ${real.filter(r=>r.I).length}</span><span class="t">Meses bajo el ${meta}%${best?` · mejor: ${fmonth(best.p).split(' ')[0].toLowerCase()}`:''}</span></div>
-  </div>
-  <section class="panel" style="margin-bottom:16px"><div class="ph"><h3>Mes a mes</h3><span class="hint"><i class="lg in"></i>Ingresos <i class="lg eg"></i>Egresos</span></div>
-   <div class="ychart">${R.map(r=>`<button class="yc ${r.p>hoy?'fut':''} ${r.p===m?'on':''}" data-act="adm-goto-m" data-m="${r.p}" title="${fmonth(r.p)}: ingresos ${gs(r.I)}, egresos ${gs(r.E)}"><div class="yb"><i class="in" style="height:${r.I/mx*100}%"></i><i class="eg" style="height:${r.E/mx*100}%"></i></div><span class="ym">${MESL[+r.p.slice(5)-1].slice(0,3)}</span><span class="yp ${r.I&&r.mg<meta?'bad':r.I?'ok':''}">${r.I?pct(r.mg):'—'}</span></button>`).join('')}</div></section>
-  <section class="panel tbl adm" style="margin-bottom:16px"><table><thead><tr><th>Mes</th><th class="n">Ingresos</th><th class="n">Cobrado</th><th class="n">Egresos</th><th class="n">Pagado</th><th class="n">Resultado</th><th class="n">Margen</th></tr></thead><tbody>
-   ${R.map(r=>`<tr class="it ${r.p>hoy?'off':''}" data-act="adm-goto-m" data-m="${r.p}"><td class="cn">${fmonth(r.p).split(' ')[0]}${r.p>hoy?' <span class="ptag">proyección</span>':''}</td><td class="n money">${nf(r.I)}</td><td class="n money">${nf(r.Ic)}</td><td class="n money">${nf(r.E)}</td><td class="n money">${nf(r.Ep)}</td><td class="n money" ${r.R<0?'style="color:var(--bad)"':''}>${nf(r.R)}</td><td class="n"><span class="mg mgt ${r.I?(r.mg<meta?'bad':'ok'):''}">${r.I?pct(r.mg):'—'}</span></td></tr>`).join('')}
-  </tbody><tfoot><tr><td>Total hasta hoy</td><td class="n">${nf(tI)}</td><td class="n">${nf(T('Ic'))}</td><td class="n">${nf(tE)}</td><td class="n">${nf(T('Ep'))}</td><td class="n">${nf(tR)}</td><td class="n">${tI?pct(tR/tI*100):'—'}</td></tr></tfoot></table></section>
-  <div class="grid2"><section class="panel"><div class="ph"><h3>Ingresos del año por cliente</h3></div><div class="bars">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="brow"><span class="nm">${k==='_'?'Sin cliente':esc((byId(S.clients,k)||{}).name||'Cliente')}</span><div class="bar"><i class="ok" style="width:${v/cmx*100}%"></i></div><span class="money">${gs(v)}</span></div>`).join('')||'<span class="hint">Sin ingresos.</span>'}</div></section>
-  <section class="panel"><div class="ph"><h3>Egresos del año por tipo</h3></div><div class="bars">${Object.entries(byK).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="brow"><span class="nm">${esc(k)}</span><div class="bar"><i class="b" style="width:${v/kmx*100}%"></i></div><span class="money">${gs(v)}</span></div>`).join('')||'<span class="hint">Sin egresos.</span>'}</div></section></div>`;
 }
 
 /* ----- Pestaña Tarjetas ----- */
@@ -399,6 +379,7 @@ function pptPrint(p){
   w.document.close();
 }
 function fdAct(a,el){
+  if(libAct(a,el))return true;
   const id=el.dataset.id;
   switch(a){
     case 'adm-year':S.admMonth=shiftM(S.admMonth||TODAY().slice(0,7),12*(+el.dataset.n));render();return true;
@@ -431,6 +412,7 @@ function fdAct(a,el){
   return false;
 }
 function fdChange(el){
+  if(libChange(el))return true;
   if(el.dataset.fd){const [id,f,t]=el.dataset.fd.split('|');let v=t==='gs'?(el.value.trim()===''?0:gsP(el.value)):t==='num'?(el.value===''?'':+el.value):t==='bool'?el.checked:el.value.trim();
     if(f==='clientId'&&v){const c=byId(S.clients,v);fdPatch(id,{clientId:v,cliente:c?c.name:''},0)}else fdPatch(id,{[f]:v},300);render();return true}
   if(el.dataset.cbq){const [id,i]=el.dataset.cbq.split('|');const c=byId(S.fin,id);if(!c)return true;const it=(c.items||[]).map((x,j)=>j===+i?Object.assign({},x,{qty:Math.max(1,Math.round(+el.value||1))}):x);fdPatch(id,{items:it},0);render();return true}
