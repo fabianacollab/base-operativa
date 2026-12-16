@@ -45,7 +45,7 @@ const AG={views:{},colls:[],acts:[],changes:[],alerts:[],counts:[],ficha:[],fich
 
 /* ---------- state ---------- */
 const S={clients:[],team:[],meetings:[],tasks:[],loaded:{},view:'inicio',sel:null,drawer:null,confirm:null,
-  f:{who:'',client:'',prio:'',q:'',due:'',mode:'tablero',mq:'',mclient:''},sugg:null,canWrite:true,status:'connecting',fin:[],isOwner:false,month:'',xopen:null,eventos:[],items:[],costos:[],ev:null,evTab:'ppto',influencers:[],campanas:[],contrataciones:[],posteos:[],costosInf:[],camp:null,infMonth:null,infTab:'seg',ctMonth:null,cobros:[],pagos:[],nomina:[],admMonth:'',admTab:'res',videos:[],avProv:[],avServ:[],avCostos:[],avShoots:[],notifs:[],me:{uid:null},pn:{},avMonth:'',avTab:'marcas',avSede:'',avOpen:null,avF:null,histOpen:null,viewAs:null,misF:'todo',realOwner:false,realAdm:false,avMoney:false,hl:null,hlScroll:false};
+  f:{who:'',client:'',prio:'',q:'',due:'',mode:'tablero',mq:'',mclient:''},sugg:null,canWrite:true,status:'connecting',fin:[],isOwner:false,month:'',xopen:null,eventos:[],items:[],costos:[],ev:null,evTab:'ppto',influencers:[],campanas:[],contrataciones:[],posteos:[],costosInf:[],camp:null,infMonth:null,infTab:'seg',ctMonth:null,cobros:[],pagos:[],nomina:[],admMonth:'',admTab:'anual',videos:[],avProv:[],avServ:[],avCostos:[],avShoots:[],notifs:[],me:{uid:null},pn:{},avMonth:'',avTab:'marcas',avSede:'',avOpen:null,avF:null,histOpen:null,viewAs:null,misF:'todo',realOwner:false,realAdm:false,avMoney:false,hl:null,hlScroll:false};
 let db=null,assets=null,sample=null;
 try{const saved=JSON.parse(localStorage.getItem('bo-f')||'null');if(saved)Object.assign(S.f,saved)}catch(e){}
 function saveF(){try{localStorage.setItem('bo-f',JSON.stringify(S.f))}catch(e){}}

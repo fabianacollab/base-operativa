@@ -100,7 +100,7 @@ document.addEventListener('click',e=>{
     case 'plan-all':{const m=S.month;let tot=0;S.clients.filter(c=>c.active!==false&&hasScope(c)&&!planTasks(c.id,m).length).forEach(c=>{tot+=createPlan(planDraft(c.id,m))});S.confirm=null;render();toast(tot?`Planes creados (${tot} piezas) para ${fmonth(m).toLowerCase()}`:'Todos los clientes ya tienen su plan');break}
     case 'adm-month':S.admMonth=shiftM(S.admMonth||TODAY().slice(0,7),+el.dataset.n);render();break;
     case 'adm-tab':S.admTab=el.dataset.t;render();break;
-    case 'adm-goto':S.admMonth=el.dataset.m;S.admTab='cob';render();break;
+    case 'adm-goto':S.admMonth=el.dataset.m;S.admTab=el.dataset.t||'cob';render();break;
     case 'adm-ev':S.ev=id;S.evTab='pagos';go('eventos');break;
     case 'add-cob':{const c=document.getElementById('nc-concept').value.trim(),a=gsP(document.getElementById('nc-amount').value);if(!c||!a){toast('Completá concepto y monto.',1);return}const nid='man-'+Date.now().toString(36);admPatch('cobros',nid,{manual:true,concept:c,clientId:document.getElementById('nc-client').value,amount:a,month:S.admMonth,status:'por_facturar'});render();break}
     case 'add-pag':{const c=document.getElementById('np-concept').value.trim(),a=gsP(document.getElementById('np-amount').value);if(!c||!a){toast('Completá concepto y monto.',1);return}const nid='man-'+Date.now().toString(36);admPatch('pagos',nid,{manual:true,concept:c,category:document.getElementById('np-cat').value,amount:a,month:S.admMonth,status:'pendiente'});render();break}
