@@ -136,8 +136,36 @@ async function windsor(key: string, cuenta: string, dims: string[], desde: strin
     throw new Error(`Windsor.ai: ${m}`);
   }
   const propia = cuenta.replace(/^act_/, "");
-  // Por las dudas: solo filas de esta cuenta.
-  return j.data.filter((x) => x.account_id == null || String(x.account_id).replace(/^act_/, "") === propia).map((x) => {
+  const deCuenta = (x: Fila) => x.account_id == null || String(x.account_id).replace(/^act_/, "") === propia;
+  // Windsor parte el resultado en varias filas cuando se piden muchas acciones (por ej. 2 filas para el mismo mes).
+  // Las sumables se suman por clave; alcance y frecuencia NO se pueden sumar: se piden aparte, solos, y se ponen después.
+  const clave = (x: Fila) => dims.map((d) => String(x[d] ?? "")).join("|");
+  const NO_SUMA = new Set(["reach", "frequency", ...dims, "account_id", "account_currency", "account_name"]);
+  const unidas: Record<string, Fila> = {};
+  for (const x of j.data.filter(deCuenta)) {
+    const k = clave(x), u = unidas[k];
+    if (!u) { unidas[k] = { ...x }; continue; }
+    for (const [f, v] of Object.entries(x)) {
+      if (NO_SUMA.has(f) || typeof v === "string" && isNaN(Number(v))) continue;
+      if (v == null) continue;
+      u[f] = (Number(u[f]) || 0) + (Number(v) || 0);
+    }
+  }
+  try {
+    const q2 = new URLSearchParams({ api_key: key, date_from: desde, date_to: hasta, fields: ["account_id", ...dims, "impressions", "reach", "frequency"].join(","), select_accounts: propia });
+    const r2 = await fetch(`https://connectors.windsor.ai/facebook?${q2}`);
+    const j2 = await r2.json() as { data?: Fila[] };
+    const alc: Record<string, Fila> = {};
+    for (const x of (j2.data || []).filter(deCuenta)) {
+      const k = clave(x), a = alc[k];
+      if (!a || Number(x.reach) > Number(a.reach)) alc[k] = x;
+    }
+    for (const [k, u] of Object.entries(unidas)) {
+      const a = alc[k];
+      if (a && a.reach != null) { u.reach = Number(a.reach); u.frequency = a.frequency != null ? Number(a.frequency) : (Number(a.reach) ? Number(u.impressions) / Number(a.reach) : null); }
+    }
+  } catch (e) { console.log("alcance aparte", (e as Error).message); }
+  return Object.values(unidas).map((x) => {
     const imp = Number(x.impressions) || 0, cl = Number(x.clicks) || 0;
     return {
       ...x,
