@@ -309,7 +309,25 @@ async function informeVivo(db: SupabaseClient, a: Fila, cs: Fila[], desde: strin
   const cache = await db.from("portal_informe_cache").select("datos").eq("client_id", a.client_id).eq("desde", desde).eq("hasta", hasta).gte("creado", limite).maybeSingle();
   if (!cache.error && cache.data?.datos) return cache.data.datos as Fila;
   const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pauta-sync`;
-  const rs = await Promise.all(cs.map(async (c) => {
+  const pedir = async (informe: Fila) => {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-pauta-key": key }, body: JSON.stringify({ informe }), signal: AbortSignal.timeout(25000) });
+    const j = await r.json();
+    return r.ok && j && j.total ? j as Fila : null;
+  };
+  // Primero todo el cliente junto (todas sus cuentas, PR 30 de Pauta). Si pauta-sync todavía no lo sabe hacer, cuenta por cuenta.
+  const redDe: Record<string, string> = {};
+  for (const c of cs) redDe[String(c.cuenta_id)] = c.red || "meta";
+  let rs: (Fila | null)[] = [];
+  try {
+    const j = await pedir({ client_id: a.client_id, desde, hasta });
+    if (j) {
+      const red = (x: Fila) => x.red || redDe[String(x.cuenta || "")] || j.red || "meta";
+      for (const k of ["campanas", "anuncios"]) if (Array.isArray(j[k])) j[k] = (j[k] as Fila[]).map((x) => ({ ...x, red: red(x) }));
+      const redes = Array.isArray(j.redes) ? j.redes : [...new Set([...(Array.isArray(j.cuentas) ? (j.cuentas as string[]).map((id) => redDe[String(id)] || "meta") : []), ...((j.campanas || []) as Fila[]).map((x) => x.red)])];
+      rs = [{ ...j, red: redes.length === 1 ? redes[0] : j.red || "meta", redes: redes.length ? redes : [j.red || "meta"] }];
+    }
+  } catch { /* sigue cuenta por cuenta */ }
+  if (!rs.length) rs = await Promise.all(cs.map(async (c) => {
     try {
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-pauta-key": key }, body: JSON.stringify({ informe: { cuenta_id: c.cuenta_id, desde, hasta } }), signal: AbortSignal.timeout(25000) });
       const j = await r.json();
@@ -318,9 +336,9 @@ async function informeVivo(db: SupabaseClient, a: Fila, cs: Fila[], desde: strin
   }));
   const ok = rs.filter(Boolean) as Fila[];
   if (!ok.length) return null;
-  const conRed = (l: Fila[], r: Fila): Fila[] => (l || []).map((x) => ({ ...x, red: r.red }));
+  const conRed = (l: Fila[], r: Fila): Fila[] => (l || []).map((x) => ({ ...x, red: x.red || r.red }));
   const datos: Fila = {
-    redes: [...new Set(ok.map((r) => r.red))],
+    redes: [...new Set(ok.flatMap((r) => (Array.isArray(r.redes) ? r.redes : [r.red])))],
     desde: ok[0].desde, hasta: ok[0].hasta, anterior_periodo: ok[0].anterior_periodo,
     total: unir(ok.map((r) => r.total)), anterior: unir(ok.map((r) => r.anterior || {})),
     campanas: ok.flatMap((r) => conRed(r.campanas, r)).sort((x, y) => (Number(y.gasto) || 0) - (Number(x.gasto) || 0)),
