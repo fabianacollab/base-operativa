@@ -555,11 +555,13 @@ Deno.serve(async (req) => {
   let body: Fila = {};
   try { body = await req.json(); } catch { /* sin cuerpo */ }
   if (body.informe) {
-    const inf = body.informe as { cuenta_id?: string; desde?: string; hasta?: string };
-    const c = (todas || []).find((x) => x.cuenta_id === inf.cuenta_id || x.id === inf.cuenta_id);
+    const inf = body.informe as { cuenta_id?: string; client_id?: string; desde?: string; hasta?: string };
+    // Con client_id: todas las cuentas activas del cliente, sumadas en un solo informe.
+    const grupo = inf.client_id ? (todas || []).filter((x) => String(x.client_id) === String(inf.client_id) && x.activo !== false) : [];
+    const c = grupo[0] || (todas || []).find((x) => x.cuenta_id === inf.cuenta_id || x.id === inf.cuenta_id);
     if (!c) return json({ error: "Cuenta no encontrada o pausada" }, 404);
     if (!wkey) return json({ error: "El informe completo necesita Windsor.ai (secreto WINDSOR_API_KEY)." }, 400);
-    try { return json(await informeCompleto(c, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS)); }
+    try { return json(grupo.length > 1 ? await informeCliente(grupo, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS) : await informeCompleto(c, wkey, String(inf.desde || ""), String(inf.hasta || ""), hoyS)); }
     catch (e) { return json({ error: (e as Error).message }, 502); }
   }
   if (body.organico) {
@@ -983,16 +985,56 @@ async function guardarReporte(admin: any, fila: Fila) {
   if (error) throw new Error(/pauta_reportes/.test(error.message) ? "Falta correr 07_alertas_reportes.sql" : error.message);
 }
 
+// Varias cuentas publicitarias del mismo cliente (ej. una cuenta restringida y dos nuevas): un solo informe sumado.
+function sumarMet(list: Fila[]): Fila {
+  let g = 0, imp = 0, cl = 0, en = 0, val = 0, alc = 0, hayAlc = false;
+  const res: Record<string, number> = {}, gt: Record<string, number> = {};
+  for (const m of list) {
+    if (!m) continue;
+    g += Number(m.gasto) || 0; imp += Number(m.impresiones) || 0; cl += Number(m.clics) || 0; en += Number(m.clics_enlace) || 0; val += Number(m.valor_compras) || 0;
+    if (m.alcance != null) { alc += Number(m.alcance) || 0; hayAlc = true; }
+    for (const [t, n] of Object.entries((m.resultados || {}) as Record<string, number>)) { res[t] = (res[t] || 0) + (Number(n) || 0); gt[t] = (gt[t] || 0) + (Number(n) || 0) * (Number(((m.costo_tipo || {}) as Record<string, number>)[t]) || 0); }
+  }
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  const tipo = Object.entries(gt).sort((a, b) => b[1] - a[1])[0]?.[0] || ((list.find((m) => m?.principal)?.principal || {}) as Fila).tipo as string || "";
+  const n = res[tipo] || 0;
+  return { gasto: g, impresiones: imp, alcance: hayAlc ? alc : null, frecuencia: hayAlc && alc ? r2(imp / alc) : null, clics: cl, clics_enlace: en,
+    ctr: imp ? r2(cl / imp * 100) : null, ctr_enlace: imp ? r2(en / imp * 100) : null, cpm: imp ? g / imp * 1000 : null, cpc: cl ? g / cl : null, cpc_enlace: en ? g / en : null,
+    valor_compras: val, roas: g && val ? r2(val / g) : null, resultados: res,
+    costo_tipo: Object.fromEntries(Object.entries(res).filter(([, v]) => v > 0).map(([t, v]) => [t, (gt[t] || 0) / v])), principal: tipo ? { tipo, n, costo: n ? (gt[tipo] || 0) / n : null } : null };
+}
+async function informeCliente(grupo: Fila[], wkey: string, desde: string, hasta: string, hoy: string): Promise<Fila> {
+  if (grupo.length === 1) return await informeCompleto(grupo[0], wkey, desde, hasta, hoy) as unknown as Fila;
+  const rs: Fila[] = [];
+  for (const c of grupo) { try { rs.push(await informeCompleto(c, wkey, desde, hasta, hoy) as unknown as Fila); } catch (_) { /* cuenta sin datos: se ignora */ } }
+  if (!rs.length) throw new Error("Ninguna cuenta del cliente devolvió datos");
+  if (rs.length === 1) return rs[0];
+  const filas = (k: string) => rs.flatMap((r) => ((r[k] || []) as Fila[]).map((x) => ({ ...x, cuenta: r.cuenta_id })));
+  const agrupar = (k: string) => { const m: Record<string, Fila[]> = {}; for (const x of filas(k)) (m[String(x.clave)] ||= []).push(x); return Object.entries(m).map(([clave, xs]) => ({ ...sumarMet(xs), clave })); };
+  const porGasto = (a: Fila, b: Fila) => (Number(b.gasto) || 0) - (Number(a.gasto) || 0);
+  return { ...rs[0], cuenta_id: rs.map((r) => r.cuenta_id).join(","), cuentas: rs.map((r) => r.cuenta_id),
+    total: sumarMet(rs.map((r) => r.total as Fila)), anterior: sumarMet(rs.map((r) => r.anterior as Fila)),
+    campanas: filas("campanas").sort(porGasto), conjuntos: filas("conjuntos").sort(porGasto), anuncios: filas("anuncios").sort(porGasto),
+    plataformas: agrupar("plataformas").sort(porGasto), ubicaciones: agrupar("ubicaciones").sort(porGasto), edad_genero: agrupar("edad_genero").sort(porGasto),
+    diario: agrupar("diario").sort((a, b) => String(a.clave).localeCompare(String(b.clave))) };
+}
+// Agrupa las cuentas por cliente (las que no tienen cliente quedan fuera de los informes).
+function porCliente(cuentas: Fila[]): Fila[][] {
+  const m: Record<string, Fila[]> = {};
+  for (const c of cuentas) if (c.client_id) (m[String(c.client_id)] ||= []).push(c);
+  return Object.values(m);
+}
+
 // Lunes: resumen de la semana anterior (lunes a domingo) de cada cliente.
 // deno-lint-ignore no-explicit-any
 async function tareaSemanal(admin: any, cuentas: Fila[], wkey: string, hoy: string) {
   const d = new Date(Date.parse(hoy)), dow = (d.getUTCDay() + 6) % 7; // 0 = lunes
   const lunes = new Date(d.getTime() - (dow + 7) * 864e5).toISOString().slice(0, 10), domingo = new Date(Date.parse(lunes) + 6 * 864e5).toISOString().slice(0, 10);
   const out: Fila[] = [], partes: string[] = [], F = await fichas(admin);
-  for (const c of cuentas) {
-    if (!c.client_id) continue;
+  for (const g of porCliente(cuentas)) {
+    const c = g[0];
     try {
-      const I = await informeCompleto(c, wkey, lunes, domingo, hoy) as unknown as Fila;
+      const I = await informeCliente(g, wkey, lunes, domingo, hoy);
       const texto = await escribirIA(I, "semanal", F[String(c.client_id)]) || textoBase(I);
       await guardarReporte(admin, { client_id: c.client_id, cuenta_id: c.cuenta_id, tipo: "semanal", periodo: lunes, desde: lunes, hasta: domingo, titulo: `Resumen semanal · ${c.cliente}`, texto });
       partes.push(`<h3>${esc(c.cliente)}</h3><div style="white-space:pre-wrap">${esc(texto)}</div>`);
@@ -1009,10 +1051,10 @@ async function tareaMensual(admin: any, cuentas: Fila[], wkey: string, hoy: stri
   const y = Number(hoy.slice(0, 4)), m = Number(hoy.slice(5, 7));
   const desde = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10), hasta = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10), per = desde.slice(0, 7);
   const out: Fila[] = [], F = await fichas(admin);
-  for (const c of cuentas) {
-    if (!c.client_id) continue;
+  for (const g of porCliente(cuentas)) {
+    const c = g[0];
     try {
-      const I = await informeCompleto(c, wkey, desde, hasta, hoy) as unknown as Fila;
+      const I = await informeCliente(g, wkey, desde, hasta, hoy);
       const texto = await escribirIA(I, "mensual", F[String(c.client_id)]) || textoBase(I);
       const pdf = await armarPdf(I, texto);
       const ruta = `${c.client_id}/${per}-${String(c.cuenta_id).replace(/\W/g, "")}.pdf`;
