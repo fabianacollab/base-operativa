@@ -27,6 +27,7 @@ Cada módulo es un archivo en `js/app/` que se registra en `AG` (vistas, colecci
 - `21-informe.js`: informe mensual único por cliente (pestaña para imprimir o guardar PDF).
 - `22-redes.js`: redes orgánicas por Windsor (`pauta-sync` `{organico}`). **Apagado.**
 - `23-ia.js` + función `base-ia`: Collab IA para el equipo. **Apagado.**
+- `26-tarifario.js`: tarifario y presupuestos con planes, cupos, pauta y condiciones (Administración › Presupuestos). El catálogo se importa desde la pantalla y vive en `finanzas` (`cat_<código>`, `_tarifario`), solo Dirección. **Nunca poner precios en este repo, que es público.** Los presupuestos nuevos llevan `v:2` y al emitirse guardan una copia (`snap`).
 - `24-encuesta.js`: encuesta mensual de satisfacción desde el portal (`encuestas`).
 
 Para prender un módulo apagado: crear el doc `agcfg/modulos` con `{"redes": true}` o `{"ia": true}` (y desplegar `base-ia` para la IA).

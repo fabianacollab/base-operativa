@@ -114,12 +114,15 @@ function vAdmin(){
    _cfg (saldo de caja y meta de margen), tc_ (tarjetas), srv_ (servicios), cmb_ (combos), ppt_ (presupuestos). */
 const FD=pre=>S.fin.filter(x=>String(x.id).startsWith(pre));
 const finCfg=()=>Object.assign({saldoIni:0,saldoDesde:'',meta:30,nomMax:50},byId(S.fin,'_cfg')||{});
+// Lo escrito que todavía no se guardó: si llega una copia de la base en el medio, no pisa estos cambios
+const fdPend={};
 function fdPatch(id,data,delay){
   if(!db)return;const cur=byId(S.fin,id)||{};const o=Object.assign({},cur,data);delete o.id;
   const k=S.fin.findIndex(x=>x.id===id);const lo=Object.assign({id},o);if(k<0)S.fin.push(lo);else S.fin[k]=lo;
-  const key='finanzas/'+id;clearTimeout(timers[key]);timers[key]=setTimeout(()=>chain(key,()=>db.doc(key).set(Object.assign({},o,{updatedAt:Date.now()}))),delay??400);
+  const key='finanzas/'+id;clearTimeout(timers[key]);fdPend[id]=o;
+  timers[key]=setTimeout(()=>chain(key,()=>db.doc(key).set(Object.assign({},o,{updatedAt:Date.now()}))).then(()=>{if(fdPend[id]===o)delete fdPend[id]}),delay??400);
 }
-function fdDel(id){S.fin=S.fin.filter(x=>x.id!==id);clearTimeout(timers['finanzas/'+id]);chain('finanzas/'+id,()=>db.doc('finanzas/'+id).delete())}
+function fdDel(id){delete fdPend[id];S.fin=S.fin.filter(x=>x.id!==id);clearTimeout(timers['finanzas/'+id]);chain('finanzas/'+id,()=>db.doc('finanzas/'+id).delete())}
 const fdId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pct=n=>(isFinite(n)?Math.round(n):0)+'%';
 // Campo de monto en Gs. con punto de miles, ligado a un documento de finanzas
@@ -264,12 +267,17 @@ function cmbCalc(cb){const it=(cb.items||[]).map(x=>Object.assign({s:byId(S.fin,
 // Línea de presupuesto: {t:'s'|'c'|'l', ref, qty, precio (por unidad), nombre, costo (solo líneas libres)}
 function pptLine(l){
   const q=+l.qty||1;let nombre=l.nombre||'',costo=+l.costo||0,lista=0;
+  if(l.fijo)return {q,nombre,pu:+l.precio||0,costo,lista:0,sub:(+l.precio||0)*q,csub:costo*q}; // importes guardados al enviarlo
   if(l.t==='s'){const s=byId(S.fin,l.ref);if(s){nombre=nombre||s.name;costo=+s.costo||0;lista=+s.precio||0}}
   if(l.t==='c'){const c=byId(S.fin,l.ref);if(c){const k=cmbCalc(c);nombre=nombre||(/^combo/i.test(c.name||'')?c.name:'Combo '+c.name);costo=k.costo;lista=k.precio}}
   const pu=l.precio!=null&&l.precio!==''?+l.precio:lista;
   return {q,nombre,pu,costo,lista,sub:pu*q,csub:costo*q};
 }
+// Al enviar un presupuesto de los de antes se guardan nombre, precio y costo de cada línea: un cambio de tarifa ya no lo mueve
+const pptFija=p=>(p.items||[]).map(l=>{if(l.fijo)return l;const x=pptLine(l),c=l.t==='c'&&byId(S.fin,l.ref);
+  return Object.assign({},l,{fijo:true,nombre:x.nombre,precio:x.pu,costo:x.costo},c?{incluye:cmbCalc(c).it.map(y=>`${(+y.qty||1)>1?y.qty+' × ':''}${y.s.name}`).join(', ')}:{})});
 function pptCalc(p){
+  if(p.v===2)return tpCalc(p);
   const L=(p.items||[]).map(pptLine),sub=L.reduce((t,x)=>t+x.sub,0),cost=L.reduce((t,x)=>t+x.csub,0);
   const dto=Math.round(sub*(+p.dto||0)/100),neto=sub-dto,iva=p.iva?Math.round(neto*.1):0;
   return {L,sub,dto,neto,iva,total:neto+iva,cost,gan:neto-cost,mg:mgOf(neto,cost)};
@@ -278,10 +286,11 @@ const mgTag=(mg,meta)=>mg==null?'<span class="hint">—</span>':`<span class="mg
 const PPT_EST=[['borrador','Borrador'],['enviado','Enviado'],['aprobado','Aprobado'],['rechazado','Rechazado']];
 
 function admPresupuestos(){
-  const sub=S.ppSub||'cot',meta=+finCfg().meta||30;
-  const subs=[['cot','Presupuestos'],['srv','Servicios y precios'],['cmb','Combos']];
+  const hay=tpHay(),sub=S.ppSub||'cot',meta=+finCfg().meta||30;
+  const subs=[['cot','Presupuestos'],['tar','Tarifario'],['srv',hay?'Servicios anteriores':'Servicios y precios'],['cmb',hay?'Combos anteriores':'Combos']];
   let body='';
-  if(sub==='srv'){
+  if(sub==='tar'){body=tpPantalla();
+  }else if(sub==='srv'){
     const L=srvList();
     body=`<section class="panel tbl adm"><table style="min-width:1240px"><thead><tr><th>Servicio</th><th>Categoría</th><th>Unidad</th><th class="n">Costo para Collab</th><th class="n">Precio de venta</th><th class="n">Ref. mercado</th><th class="n">Margen</th><th class="n">Precio mínimo (${meta}%)</th><th></th></tr></thead><tbody>
     ${L.map(s=>{const mg=mgOf(+s.precio,+s.costo);return `<tr><td>${fdTx(s.id,'name',s.name,'aria-label="Servicio" style="min-width:280px"')}</td>
@@ -316,18 +325,18 @@ function admPresupuestos(){
     const L=pptList(),cur=S.ppOpen&&byId(S.fin,S.ppOpen);
     const est=x=>`<span class="pz-s ${x==='aprobado'?'ok':x==='rechazado'?'bad':x==='enviado'?'warn':''}">${(PPT_EST.find(e=>e[0]===x)||PPT_EST[0])[1]}</span>`;
     const apr=L.filter(p=>p.estado==='aprobado'),env=L.filter(p=>p.estado==='enviado'),dec=L.filter(p=>p.estado==='aprobado'||p.estado==='rechazado');
-    body=`<div class="kstrip"><div class="panel kpi"><span class="n">${L.length}</span><span class="t">Presupuestos hechos</span></div>
+    body=`${hay?'':'<div class="pz-demo" role="note" style="margin-bottom:14px"><b>Falta el tarifario.</b><span>Importá tu catálogo en la pestaña Tarifario para armar presupuestos con planes, límites y condiciones.</span></div>'}<div class="kstrip"><div class="panel kpi"><span class="n">${L.length}</span><span class="t">Presupuestos hechos</span></div>
      <div class="panel kpi"><span class="n">${gs(env.reduce((t,p)=>t+pptCalc(p).total,0))}</span><span class="t">Enviados esperando respuesta (${env.length})</span></div>
      <div class="panel kpi"><span class="n">${gs(apr.reduce((t,p)=>t+pptCalc(p).total,0))}</span><span class="t">Aprobados (${apr.length})</span></div>
      <div class="panel kpi"><span class="n">${dec.length?pct(apr.length/dec.length*100):'—'}</span><span class="t">Tasa de aprobación</span></div></div>
     <section class="panel tbl adm" style="margin-bottom:16px"><table style="min-width:760px"><thead><tr><th>Nº</th><th>Cliente</th><th>Fecha</th><th class="n">Total</th><th class="n">Margen</th><th>Estado</th></tr></thead><tbody>
     ${L.map(p=>{const k=pptCalc(p);return `<tr class="it ${cur&&cur.id===p.id?'sel':''}" data-act="ppt-open" data-id="${p.id}"><td class="money">${String(p.num||'').padStart(3,'0')}</td><td class="cn">${esc(pptCli(p)||'Sin cliente')}${p.titulo?`<div class="hint">${esc(p.titulo)}</div>`:''}</td><td>${p.fecha?pzFecha(p.fecha):''}</td><td class="n money">${nf(k.total)}</td><td class="n">${mgTag(k.mg,meta)}</td><td>${est(p.estado)}</td></tr>`}).join('')||'<tr><td colspan="6" class="hint">Todavía no hay presupuestos.</td></tr>'}
     </tbody></table><div style="padding:12px 14px;border-top:1px solid var(--line)"><button class="btn pri" data-act="ppt-new">${I.plus}Nuevo presupuesto</button></div></section>
-    ${cur?pptEditor(cur,meta):''}`;
+    ${cur?(cur.v===2?tpEditor(cur):pptEditor(cur,meta)):''}`;
   }
   return `<div class="tools" style="margin-bottom:14px"><div class="seg">${subs.map(([k,l])=>`<button class="${sub===k?'on':''}" data-act="pp-sub" data-t="${k}">${l}</button>`).join('')}</div></div>${body}`;
 }
-const pptCli=p=>p.clientId?((byId(S.clients,p.clientId)||{}).name||p.cliente||''):(p.cliente||'');
+const pptCli=p=>p.snap?p.snap.cliente:p.clientId?((byId(S.clients,p.clientId)||{}).name||p.cliente||''):(p.cliente||'');
 function pptEditor(p,meta){
   const k=pptCalc(p),srv=srvList(),cmb=cmbList();
   return `<section class="panel" id="ppt-ed"><div class="ph"><h3>Presupuesto Nº ${String(p.num||'').padStart(3,'0')}</h3>${mgTag(k.mg,meta)}</div>
@@ -356,7 +365,7 @@ function pptEditor(p,meta){
   </div>
   ${k.mg!=null&&k.mg<meta?`<div class="al bad" style="margin:0 16px 14px"><b>!</b><div><div class="ttl">Este presupuesto deja ${pct(k.mg)} de margen (meta ${meta}%)</div><div class="hint">Para llegar al ${meta}% el total sin IVA tendría que ser al menos ${gs(minPrice(k.cost))}${k.dto?`, o bajar el descuento`:''}.</div></div></div>`:''}
   <div style="padding:0 16px 14px"><label class="lbl" for="fd-${p.id}-notas">Notas para el cliente</label><textarea class="in" rows="3" id="fd-${p.id}-notas" data-fd="${p.id}|notas|tx" placeholder="Forma de pago, qué incluye, inversión en pauta aparte, etc.">${esc(p.notas||'')}</textarea></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px"><button class="btn pri" data-act="ppt-print" data-id="${p.id}">Imprimir o guardar PDF</button><button class="btn" data-act="ppt-dup" data-id="${p.id}">Duplicar</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px"><button class="btn pri" data-act="ppt-print" data-id="${p.id}">Imprimir o guardar PDF</button><button class="btn" data-act="ppt-dup" data-id="${p.id}">Duplicar</button>${tpHay()?`<button class="btn" data-act="tp-rehacer" data-id="${p.id}">Rehacer con el tarifario nuevo</button>`:''}
    ${p.estado==='aprobado'&&p.clientId?`<button class="btn" data-act="ppt-cob" data-id="${p.id}">${p.cobroId?'Ya está en Cobros ✓':'Pasar a Cobros de este mes'}</button>`:''}
    <button class="btn ghost danger" data-act="ppt-del" data-id="${p.id}">${S.admDel===p.id?'¿Eliminar presupuesto?':'Eliminar'}</button><button class="btn ghost" data-act="ppt-open" data-id="">Cerrar</button></div>
   </section>`;
@@ -372,7 +381,7 @@ function pptPrint(p){
   <div class="top"><div><div class="brand">Collab<i>.</i></div><div class="m">Agencia de marketing</div></div><div style="text-align:right"><h1>Presupuesto</h1><div class="m">Nº ${String(p.num||'').padStart(3,'0')} · ${p.fecha?pzFecha(p.fecha):''}${vto?`<br>Válido hasta el ${pzFecha(vto)}`:''}</div></div></div>
   <div><span class="m">Para:</span> <b>${esc(pptCli(p))}</b>${p.titulo?`<div style="font-size:17px;margin-top:6px">${esc(p.titulo)}</div>`:''}</div>
   <table><thead><tr><th>Servicio</th><th class="n">Cant.</th><th class="n">Precio unit.</th><th class="n">Subtotal</th></tr></thead><tbody>
-  ${k.L.map((x,i)=>{const l=p.items[i];const c=l.t==='c'&&byId(S.fin,l.ref);return `<tr><td>${esc(x.nombre)}${c?`<div class="m" style="font-size:12px">Incluye: ${cmbCalc(c).it.map(y=>`${(+y.qty||1)>1?y.qty+' × ':''}${esc(y.s.name)}`).join(', ')}</div>`:''}</td><td class="n">${x.q}</td><td class="n">${gs(x.pu)}</td><td class="n">${gs(x.sub)}</td></tr>`}).join('')}</tbody></table>
+  ${k.L.map((x,i)=>{const l=p.items[i];const c=l.t==='c'&&byId(S.fin,l.ref);return `<tr><td>${esc(x.nombre)}${l.incluye||c?`<div class="m" style="font-size:12px">Incluye: ${l.incluye?esc(l.incluye):cmbCalc(c).it.map(y=>`${(+y.qty||1)>1?y.qty+' × ':''}${esc(y.s.name)}`).join(', ')}</div>`:''}</td><td class="n">${x.q}</td><td class="n">${gs(x.pu)}</td><td class="n">${gs(x.sub)}</td></tr>`}).join('')}</tbody></table>
   <div class="tot"><div><span>Subtotal</span><span>${gs(k.sub)}</span></div>${k.dto?`<div><span>Descuento ${+p.dto}%</span><span>−${gs(k.dto)}</span></div>`:''}${k.iva?`<div><span>IVA 10%</span><span>${gs(k.iva)}</span></div>`:''}<div class="b"><span>Total</span><span>${gs(k.total)}</span></div>${p.iva?'':'<div class="m" style="font-size:12px">Precios con IVA incluido.</div>'}</div>
   ${p.notas?`<div class="notas">${esc(p.notas)}</div>`:''}
   <script>setTimeout(()=>print(),300)<\/script></body></html>`);
@@ -399,22 +408,24 @@ function fdAct(a,el){
     case 'cb-add':{const c=byId(S.fin,id),v=(document.getElementById('cba-'+id)||{}).value;if(!c||!v)return true;const it=(c.items||[]).slice();const ex=it.find(x=>x.sid===v);if(ex)ex.qty=(+ex.qty||1)+1;else it.push({sid:v,qty:1});fdPatch(id,{items:it},0);render();return true}
     case 'cb-rm':{const c=byId(S.fin,id);if(!c)return true;fdPatch(id,{items:(c.items||[]).filter((_,i)=>i!==+el.dataset.i)},0);render();return true}
     case 'cb-del':if(S.admDel!==id){S.admDel=id;render();return true}S.admDel=null;fdDel(id);render();return true;
-    case 'ppt-new':{const nid=fdId('ppt_');const num=Math.max(0,...pptList().map(p=>+p.num||0))+1;fdPatch(nid,{kind:'ppt',num,fecha:TODAY(),validez:15,estado:'borrador',items:[],dto:0,iva:false,clientId:'',cliente:'',titulo:'',notas:''},0);S.ppOpen=nid;render();setTimeout(()=>{const e=document.getElementById('ppt-ed');e&&e.scrollIntoView({behavior:'smooth'})},60);return true}
+    case 'ppt-new':if(tpHay()){tpNuevo();return true}{const nid=fdId('ppt_');const num=Math.max(0,...pptList().map(p=>+p.num||0))+1;fdPatch(nid,{kind:'ppt',num,fecha:TODAY(),validez:15,estado:'borrador',items:[],dto:0,iva:false,clientId:'',cliente:'',titulo:'',notas:''},0);S.ppOpen=nid;render();setTimeout(()=>{const e=document.getElementById('ppt-ed');e&&e.scrollIntoView({behavior:'smooth'})},60);return true}
     case 'ppt-open':S.ppOpen=id||null;S.admDel=null;render();if(id)setTimeout(()=>{const e=document.getElementById('ppt-ed');e&&e.scrollIntoView({behavior:'smooth'})},60);return true;
     case 'ppl-add':{const p=byId(S.fin,id),v=(document.getElementById('ppa-'+id)||{}).value;if(!p||!v)return true;const [t,ref]=v.split('|');fdPatch(id,{items:(p.items||[]).concat([{t,ref,qty:1}])},0);render();return true}
     case 'ppl-free':{const p=byId(S.fin,id);if(!p)return true;fdPatch(id,{items:(p.items||[]).concat([{t:'l',nombre:'',qty:1,precio:0,costo:0}])},0);render();return true}
-    case 'ppl-rm':{const p=byId(S.fin,id);if(!p)return true;fdPatch(id,{items:(p.items||[]).filter((_,i)=>i!==+el.dataset.i)},0);render();return true}
-    case 'ppt-dup':{const p=byId(S.fin,id);if(!p)return true;const nid=fdId('ppt_');const o=JSON.parse(JSON.stringify(p));delete o.id;delete o.cobroId;Object.assign(o,{num:Math.max(0,...pptList().map(x=>+x.num||0))+1,fecha:TODAY(),estado:'borrador'});fdPatch(nid,o,0);S.ppOpen=nid;toast('Copia creada');render();return true}
+    case 'ppl-rm':{const p=byId(S.fin,id);if(!p||p.snap)return true;fdPatch(id,{items:(p.items||[]).filter((_,i)=>i!==+el.dataset.i)},0);render();return true}
+    case 'ppt-dup':{const p=byId(S.fin,id);if(!p)return true;const nid=fdId('ppt_');const o=JSON.parse(JSON.stringify(p));delete o.id;delete o.cobroId;delete o.snap;delete o.pautaReal;Object.assign(o,{num:Math.max(0,...pptList().map(x=>+x.num||0))+1,fecha:TODAY(),estado:'borrador'});fdPatch(nid,o,0);S.ppOpen=nid;toast('Copia creada');render();return true}
     case 'ppt-del':if(S.admDel!==id){S.admDel=id;render();return true}S.admDel=null;S.ppOpen=null;fdDel(id);toast('Presupuesto eliminado');render();return true;
-    case 'ppt-print':{const p=byId(S.fin,id);p&&pptPrint(p);return true}
-    case 'ppt-cob':{const p=byId(S.fin,id);if(!p||p.cobroId)return true;const k=pptCalc(p),nid='man-'+Date.now().toString(36);admPatch('cobros',nid,{manual:true,concept:(p.titulo||'Presupuesto Nº '+p.num),clientId:p.clientId,amount:k.total,month:TODAY().slice(0,7),status:'por_facturar'});fdPatch(id,{cobroId:nid},0);toast('Agregado en Cobros de este mes');render();return true}
+    case 'ppt-print':{const p=byId(S.fin,id);p&&(p.v===2?tpPrint(p):pptPrint(p));return true}
+    case 'ppt-cob':{const p=byId(S.fin,id);if(!p||p.cobroId)return true;if(p.v===2){tpCobro(p);render();return true}const k=pptCalc(p),nid='man-'+Date.now().toString(36);admPatch('cobros',nid,{manual:true,concept:(p.titulo||'Presupuesto Nº '+p.num),clientId:p.clientId,amount:k.total,month:TODAY().slice(0,7),status:'por_facturar'});fdPatch(id,{cobroId:nid},0);toast('Agregado en Cobros de este mes');render();return true}
   }
   return false;
 }
 function fdChange(el){
   if(libChange(el))return true;
   if(el.dataset.fd){const [id,f,t]=el.dataset.fd.split('|');let v=t==='gs'?(el.value.trim()===''?0:gsP(el.value)):t==='num'?(el.value===''?'':+el.value):t==='bool'?el.checked:el.value.trim();
-    if(f==='clientId'&&v){const c=byId(S.clients,v);fdPatch(id,{clientId:v,cliente:c?c.name:''},0)}else fdPatch(id,{[f]:v},300);render();return true}
+    if(f==='clientId'&&v){const c=byId(S.clients,v);fdPatch(id,{clientId:v,cliente:c?c.name:''},0)}
+    else if(f==='estado'&&v!=='borrador'&&id.startsWith('ppt_')){const p=byId(S.fin,id);fdPatch(id,{estado:v,items:pptFija(p||{})},0)}
+    else fdPatch(id,{[f]:v},300);render();return true}
   if(el.dataset.cbq){const [id,i]=el.dataset.cbq.split('|');const c=byId(S.fin,id);if(!c)return true;const it=(c.items||[]).map((x,j)=>j===+i?Object.assign({},x,{qty:Math.max(1,Math.round(+el.value||1))}):x);fdPatch(id,{items:it},0);render();return true}
   if(el.dataset.ppl){const [id,i,f,t]=el.dataset.ppl.split('|');const p=byId(S.fin,id);if(!p)return true;const v=t==='gs'?gsP(el.value):t==='num'?Math.max(1,Math.round(+el.value||1)):el.value;
     const it=(p.items||[]).map((x,j)=>j===+i?Object.assign({},x,{[f]:v}):x);fdPatch(id,{items:it},0);render();return true}

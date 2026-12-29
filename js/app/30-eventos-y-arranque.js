@@ -216,7 +216,8 @@ render();
   ['clients','team','meetings','tasks','finanzas','eventos','items','costos','influencers','campanas','contrataciones','posteos','costosInf','cobros','pagos','nomina','videos','avProv','avServ','avCostos','avShoots'].concat(AG.colls).forEach(c=>{
     db.collection(c).onSnapshot(snap=>{
       const key=c==='finanzas'?'fin':c;
-      S[key]=snap.docs.map(x=>{const o=Object.assign({id:x.id},x.data());const p=pend[c+'/'+x.id];return p?Object.assign(o,p):o});
+      S[key]=snap.docs.map(x=>{const o=Object.assign({id:x.id},x.data());const p=pend[c+'/'+x.id]||(c==='finanzas'&&fdPend[x.id]);return p?Object.assign(o,p):o});
+      if(c==='finanzas')Object.keys(fdPend).forEach(id=>{if(!byId(S.fin,id))S.fin.push(Object.assign({id},fdPend[id]))});
       if(c==='clients')S.clients.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
       if(!['clients','team','meetings','tasks'].includes(c)){S.loaded[c]=true;renderSoon();return}
       S.loaded[c]=true;S.status='live';renderSoon();
